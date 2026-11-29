@@ -1,0 +1,65 @@
+{
+ "_note": "DỮ LIỆU MÔ PHỎNG dùng chung cho mọi cảnh SCREEN (chủ kênh 17/11: KHÔNG làm mờ thông tin thật — thay bằng dữ liệu này cho giống thật, nhất quán giữa các video). Thêm mục mới thì giữ mục cũ.",
+ "nguoi_dung": {
+  "ten": "Hưng",
+  "viet_tat": "H",
+  "goi": "Pro"
+ },
+ "phien_chat": [
+  "Báo cáo bán hàng quý 4",
+  "Kế hoạch nội dung tháng 12",
+  "Tóm tắt cuộc họp thứ Hai",
+  "Viết email chào hàng",
+  "Phân tích phản hồi khách hàng",
+  "Lịch đăng bài tuần 48"
+ ],
+ "du_an": [
+  "Kênh YouTube",
+  "Bán hàng B2B",
+  "Tài liệu nội bộ"
+ ],
+ "skill": [
+  {
+   "ten": "bao-cao-ban-hang",
+   "mo_ta": "Tạo báo cáo bán hàng theo mẫu công ty từ file dữ liệu thô"
+  },
+  {
+   "ten": "viet-email-cskh",
+   "mo_ta": "Soạn email chăm sóc khách hàng đúng giọng thương hiệu"
+  },
+  {
+   "ten": "tom-tat-cuoc-hop",
+   "mo_ta": "Tóm tắt biên bản họp thành việc cần làm + người phụ trách"
+  }
+ ],
+ "tep": [
+  "du-lieu-ban-hang-q4.xlsx",
+  "mau-bao-cao.docx",
+  "bien-ban-hop.pdf"
+ ],
+ "tin_nhan_mau": [
+  "Tạo cho tôi báo cáo bán hàng quý 4 dựa trên file dữ liệu sau",
+  "Dùng skill bao-cao-ban-hang cho file này nhé"
+ ],
+ "chi_dan_rieng": [
+  "# Hướng dẫn làm việc",
+  "",
+  "## Cách trả lời",
+  "- Luôn trả lời bằng tiếng Việt, ngắn gọn.",
+  "- Có ví dụ cụ thể khi giải thích."
+ ],
+ "bo_nho": [
+  {
+   "muc": "Công việc",
+   "noi_dung": "Hưng là giáo viên Toán THCS, đang soạn đề kiểm tra lớp 8."
+  },
+  {
+   "muc": "Dự án",
+   "noi_dung": "Đang làm Kế hoạch nội dung tháng 12 cho kênh YouTube."
+  },
+  {
+   "muc": "Cách làm việc",
+   "noi_dung": "Thích câu trả lời ngắn gọn, chia gạch đầu dòng."
+  }
+ ]
+}

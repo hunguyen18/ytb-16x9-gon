@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+remotion/khuon/node_modules/
+remotion/khuon/public/
+remotion/khuon/src/data/

@@ -1,0 +1,107 @@
+import React from "react";
+import { AbsoluteFill, Easing, getRemotionEnvironment, interpolate, OffthreadVideo, random, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import crop from "../data/face_crop.json";
+import slot from "../data/slot.json";
+import { beat, durationFrames, faceIn, faceOut, nextAnim, TRANS, transIn, transOut } from "../lib/timing";
+import { C, F, H, W } from "../lib/tokens";
+import { KHUNG_AN_TOAN, raKhung } from "../lib/khung_an_toan";   // 26/11: KHÔNG qua tokens (lõi khuôn, chang_c đồng bộ)
+import { BG, useXf, XfMix } from "./Transition";
+
+// Hạt trôi mờ ở nền — vị trí từ seed cố định (xác định theo frame).
+const DOTS = Array.from({ length: 42 }, (_, i) => ({
+  x: random(`x${i}`) * W, y: random(`y${i}`) * H, r: 1 + random(`r${i}`) * 1.6,
+  sp: 0.08 + random(`s${i}`) * 0.18, a: 0.05 + random(`a${i}`) * 0.12,
+}));
+const ease = Easing.inOut(Easing.cubic);
+const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+
+/**
+ * Mặt user (face.mp4, đúng frame của đoạn) trong một khung bo góc.
+ * p = 0: mặt toàn khung (khớp hệt đoạn FACE kề bên) · p = 1: khung đầu + vai (face_crop.json) nằm gọn trong ô slot.
+ */
+const FaceLayer: React.FC<{ id: string; p: number }> = ({ id, p }) => {
+  // 17/11 — CHỈ CÓ VOICE (không quay mặt): slot.json `an: true` → không có ô mặt, minh họa toàn khung
+  if ((slot as { an?: boolean }).an) return null;
+  // 26/11 — `hien_tu` (giây, timeline bản cắt; `dieu_phoi.py o_mat --hien-tu`): ô mặt CHƯA hiện trước mốc này, rồi hiện mềm
+  // ~0,6 s (mờ → rõ, thu từ 0,94 → 1, nhòe 6 px → 0, ease-out) — chủ kênh không muốn lộ mặt đoạn đầu.
+  const fNow = beat(id).f0 + useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const hien = (slot as { hien_tu?: number }).hien_tu;
+  const vao = hien === undefined ? 1 : Easing.out(Easing.cubic)(interpolate(fNow, [hien * fps, hien * fps + 0.6 * fps], [0, 1], clamp));
+  if (vao <= 0 && p > 0.98) return null;
+  const hienSt: React.CSSProperties = vao >= 1 || p <= 0.98 ? {} : {
+    opacity: vao, filter: `blur(${6 * (1 - vao)}px)`, transform: `scale(${0.94 + 0.06 * vao})`,
+    transformOrigin: `${slot.x < W / 2 ? "0%" : "100%"} 100%`,
+  };
+  // khung hiển thị (box) trên màn hình
+  const bw = lerp(W, slot.w, p), bh = lerp(H, slot.h, p);
+  const bx = lerp(0, slot.x, p), by = lerp(0, slot.y, p);
+  // vùng nguồn đang thấy: tâm + bề rộng nội suy, chiều cao theo tỉ lệ box (không méo)
+  const cw = lerp(W, crop.w, p);
+  const ch = (cw * bh) / bw;
+  const ccx = lerp(W / 2, crop.x + crop.w / 2, p), ccy = lerp(H / 2, crop.y + crop.h / 2, p);
+  const s = bw / cw;
+  return (
+    <div data-de="mat" style={{ position: "absolute", left: bx, top: by, width: bw, height: bh, overflow: "hidden",
+      borderRadius: slot.radius * p, boxShadow: p > 0.98 ? `0 0 0 2px ${C.line}` : "none", background: "#000", ...hienSt }}>
+      <OffthreadVideo src={staticFile("face.mp4")} trimBefore={beat(id).f0} muted
+        style={{ position: "absolute", width: W * s, height: H * s, left: -(ccx - cw / 2) * s, top: -(ccy - ch / 2) * s, maxWidth: "none" }} />
+    </div>
+  );
+};
+
+/**
+ * Nền tối + hạt + nội dung + lớp mặt. Kề đoạn FACE → chuyển cảnh TRANS frame ở đầu (vào) / cuối (ra), kiểu theo transIn/transOut
+ * (Transition.tsx). Đoạn sau cũng là ANIM → nội dung chỉ mờ dần ở cuối, mặt giữ trong ô.
+ */
+export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: boolean }> = ({ id, children, plain = false }) => {
+  const f = useCurrentFrame();
+  const xf = useXf();
+  const dur = durationFrames(id);
+  const studio = getRemotionEnvironment().isStudio;
+  const kIn = faceIn(id) ? xf.kindIn ?? transIn(id) : undefined;
+  const kOut = faceOut(id) || xf.forceOut ? xf.kindOut ?? transOut(id) : undefined;
+  const tIn = kIn && f < TRANS ? f / TRANS : undefined;
+  const tOut = kOut && f >= dur - TRANS ? (f - (dur - TRANS)) / TRANS : undefined;
+  const contentOut = nextAnim(id) && !xf.forceOut ? interpolate(f, [dur - 10, dur], [1, 0], clamp) : 1;
+
+  // kiểu "slot": mặt thu nhỏ vào ô (khung + vùng nguồn + bo góc cùng nội suy), nội dung mở ra từ đúng ô mặt
+  const slotT = tIn !== undefined && kIn === "slot" ? tIn : tOut !== undefined && kOut === "slot" ? 1 - tOut : undefined;
+  const pFace = slotT === undefined ? 1 : ease(slotT);
+  const r = 1 - pFace;
+  const mask = slotT === undefined ? undefined
+    : `inset(${slot.y * r}px ${(W - slot.x - slot.w) * r}px ${(H - slot.y - slot.h) * r}px ${slot.x * r}px round ${slot.radius + 40 * pFace * r}px)`;
+  const contentIn = slotT === undefined ? 1 : interpolate(slotT, [0.25, 0.9], [0, 1], clamp);
+
+  const anim = (
+    <AbsoluteFill style={{ background: BG, fontFamily: F.sans, color: C.text }}>
+      <AbsoluteFill style={{ clipPath: mask }}>
+        {!plain && <svg data-kiem-bo="" width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+          {DOTS.map((d, i) => (
+            <circle key={i} cx={d.x} cy={(d.y - f * d.sp + H) % H} r={d.r} fill={`rgba(255,255,255,${d.a})`} />
+          ))}
+        </svg>}
+        {/* 26/11 LUẬT CỨNG — ô mặt KHÔNG BAO GIỜ đè minh họa: nội dung (khung ảo 1920×1080) co vào KHUNG_AN_TOAN phía kia ô
+            mặt + cắt mép. KHÔNG bỏ / sửa lớp này trong cảnh; kiem_de đo mọi phần tử trong data-noi-dung (giao ô mặt → !! MAT). */}
+        <div data-noi-dung="" style={{ position: "absolute", left: KHUNG_AN_TOAN.x, top: KHUNG_AN_TOAN.y, width: KHUNG_AN_TOAN.w,
+          height: KHUNG_AN_TOAN.h, overflow: "hidden", opacity: contentIn * contentOut }}>
+          <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0",
+            transform: KHUNG_AN_TOAN.s === 1 ? undefined : `scale(${KHUNG_AN_TOAN.s})` }}>{children}</div>
+        </div>
+      </AbsoluteFill>
+      <FaceLayer id={id} p={pFace} />
+    </AbsoluteFill>
+  );
+  const mixT = tIn !== undefined && kIn !== "slot" ? { k: kIn!, t: tIn, dir: "in" as const }
+    : tOut !== undefined && kOut !== "slot" ? { k: kOut!, t: tOut, dir: "out" as const } : undefined;
+  return (
+    <AbsoluteFill data-khung-hinh="" style={{ background: "#000" }}>
+      {mixT ? <XfMix kind={mixT.k} t={mixT.t} dir={mixT.dir} face={<FaceLayer id={id} p={0} />} anim={anim} focus={beat(id).trans_focus && raKhung(...beat(id).trans_focus!)} /> : anim}
+      {studio && !(slot as { an?: boolean }).an && (
+        <div data-kiem-bo="" style={{ position: "absolute", left: slot.x, top: slot.y, width: slot.w, height: slot.h, borderRadius: slot.radius,
+          outline: "2px dashed rgba(255,80,80,0.6)", pointerEvents: "none" }} />
+      )}
+    </AbsoluteFill>
+  );
+};

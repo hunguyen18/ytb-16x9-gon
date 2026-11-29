@@ -1,0 +1,140 @@
+---
+name: ytb-16x9-gon
+description: BẢN GỌN của ytb-16x9 — edit video YouTube NGANG 16:9 của kênh, KHÔNG có cổng 1 (chủ kênh tự duyệt bản cắt). ytbg-edit (cắt ghép theo luật giai đoạn A của vtool-01 — không sub in / hook / hiệu ứng; 1 lệnh chang_b.py ra bản xem thử, chuẩn âm, words_final + .srt, ô mặt, voice) → CHỦ KÊNH DUYỆT (góp ý → agent edit sửa) → render 4K + khóa gói → ytbg-minh-hoa (minh họa 2D/3D + NEWS + màn hình Claude bằng Remotion, theo kịch bản ký hiệu // \ · [[ ]] · (( )) · << >> · <( )>) → chặng C → CỔNG 2 (ytbg-soat). Điều phối bằng scripts/dieu_phoi.py; kết quả E:\Claude YTB\<tuần>\<tên> (gon). Dùng khi người dùng gọi /ytb-16x9-gon hoặc nói "edit bản gọn", "ytb gọn". KHÔNG dùng cho video dọc, Reels, Shorts.
+---
+
+# ytb-16x9-gon — edit video YouTube ngang (bản gọn, chủ kênh duyệt thay cổng 1)
+
+Bản sao của `ytb-16x9` với 2 thay đổi (chủ kênh chốt 29/11):
+1. **Agent edit = vtool-01 giai đoạn A** (`agents/ytbg-edit.md`, script cắt chép nguyên ở `edit/scripts/`) — bỏ mọi phần sub
+   in, tiêu đề hook, chữ nhấn, hiệu ứng, SFX. Phần máy sau cắt (xem thử 1080p, −14 LUFS, words_final/.srt, ô mặt, voice) =
+   1 lệnh `scripts/chang_b.py` như cũ, để gói bàn giao cho minh họa giữ đúng dạng.
+2. **Không cổng 1, không ytb-sua-cat, không phép đo `do_xong`/4K ăn may**: chủ kênh xem bản xem thử rồi "duyệt" hoặc góp ý.
+   Minh họa CHỈ bắt đầu sau khi chủ kênh duyệt. Agent minh họa giữ nguyên mọi luật ký hiệu kịch bản.
+
+Phiên chính (bạn) là NGƯỜI ĐIỀU PHỐI: chạy `dieu_phoi.py` ở mỗi ranh giới, gọi agent với ĐÚNG lời giao nó in ra, rồi chờ.
+Agent: `ytbg-edit`, `ytbg-minh-hoa`, `ytbg-news`, `ytbg-sua-canh`, `ytbg-soat` (chỉ cổng 2). File `agents/*.md` đã là system
+prompt — KHÔNG bảo agent đọc lại. `S` = `<skill>/scripts`. Luôn `export PYTHONIOENCODING=utf-8`.
+Tiêu chí cổng 2: bảng TIÊU CHÍ trong `kinh-nghiem/nhat-ky.md` (dòng Cổng 2).
+
+> **Tiếng và khẩu hình khớp 100%** — mọi đoạn, mọi mối nối, cả mặt trong ô minh họa.
+> **Phần chủ kênh đã duyệt là CHUẨN, bị khóa** (`khoa.json`); agent minh họa làm khớp chuẩn đó, cổng 2 chỉ soát minh họa.
+> **Độ nét là cấm kị**: không nén lại / hạ độ phân giải nguồn. Bản xem thử 1080p không vào thành phẩm; 4K render 1 lần sau duyệt.
+> **Kịch bản ký hiệu (.docx) THẮNG mặc định:** không bọc = FACE · `// \` = 2D · `[[ ]]` = SCREEN · `(( ))` = 3D · `<< >>` =
+> NEWS (link ngay sau `>>`; không link → ytbg-news tìm) · `<( )>` = THẺ. Bảng đủ: `references/ky-hieu-kich-ban.md`. Sub theo voice.
+> **File tạm chỉ ở ổ E:** (`E:\Claude YTB\<tuần>\_tmp`). Không `rm -rf` (dùng `don_tam.py`), không `taskkill /IM`.
+> Thư mục kết quả có hậu tố ` (gon)` để không đụng kết quả của skill `ytb-16x9` cũ khi làm cùng video.
+
+## 0. Phiên chạy
+- Mỗi ranh giới đúng 1 lệnh `dieu_phoi.py` → gọi agent → lệnh kế. Trả lời chủ kênh ≤ 3 dòng. Không sửa skill trong phiên
+  chạy: góp ý lộ lỗi skill → `python $S/dieu_phoi.py hoc "<O>" --noi-dung "…"` rồi chạy tiếp.
+- `python $S/dieu_phoi.py han_muc` trả % hạn mức; ở `bat_dau` thêm `--that <% 5 giờ> <% tuần>` (số thật của app).
+
+## LUỒNG
+0. **Chuẩn bị**: `python $S/cai_agent.py --check` → "KHÁC" thì `python $S/cai_agent.py`. Danh sách agent của phiên chưa có
+   `ytbg-edit` / `ytbg-minh-hoa` / `ytbg-soat` / `ytbg-news` / `ytbg-sua-canh` → DỪNG, nhờ chủ kênh mở phiên mới (KHÔNG thay
+   bằng agent đa năng).
+1. **Nhận việc**: hỏi gộp 1 lần những gì chưa biết (§2). Rồi (chạy nền — nhận giọng nguồn ~1'):
+   `python $S/dieu_phoi.py bat_dau --video "<V>" --loai A|B|C|V [--voice …] [--ten-rieng "…"] [--yeu-cau "…"] [--kich-ban "<.docx>"] [--cho-kich-ban] [--khong-minh-hoa] [--lat co|khong]`
+   → thư mục + tạm tuần + đọc kịch bản (dòng `!!` → hỏi chủ kênh) + lật gương theo chậu cây + nhận giọng large-v3 → in LỜI GIAO edit.
+2. **Agent edit**: `Agent(subagent_type: "ytbg-edit", prompt: <lời giao>)`. Chờ `TRẠNG THÁI: CHỜ CHỦ KÊNH DUYỆT` (`CẦN HỎI` →
+   hỏi chủ kênh, trả lời bằng SendMessage). Ghi lại đường dẫn thư mục MỚI.
+3. `python $S/dieu_phoi.py sau_edit "<O>"` → kiểm đủ file gói → in khối **GỬI CHỦ KÊNH** (bản xem thử + .srt) → gửi NGUYÊN khối
+   cho chủ kênh, CHỜ trả lời:
+   - **góp ý** → `python $S/dieu_phoi.py gop_y "<O>" --noi-dung "<nguyên văn>"` → SendMessage lời giao đó cho ĐÚNG agent edit của
+     video (không còn → `ytbg-edit` MỚI) → trả CHỜ CHỦ KÊNH DUYỆT → lại bước 3.
+   - **"duyệt"** → CHẠY NỀN `python $S/dieu_phoi.py duyet "<O>"`: render 4K 1 lần (`chot4k.py`) + `khoa.py tao` →
+     không minh họa: final + `khoa final` → bước 6 · `--cho-kich-ban`: chờ `kich_ban` (dưới) · còn lại: in LỜI GIAO **minh họa GĐ1**.
+     Loại B/C: duyệt → bước 6.
+4. **Minh họa GĐ1**: `ytbg-minh-hoa` MỚI → trả `CHỜ KHÓA GÓI` (kèm `NEWS cần nguồn: n` → `python $S/dieu_phoi.py news "<O>"` →
+   `ytbg-news` MỚI, chờ xong).
+   **CHẶNG C** — CHẠY NỀN `python $S/dieu_phoi.py chang_c "<O>"` → nháp 1080p → lời giao `ytbg-sua-canh` MỚI (XEM NHÁP) →
+   `NHÁP OK` → CHẠY NỀN `python $S/dieu_phoi.py chang_c "<O>" --4k` (4K → kiem_trong → ghép → phủ sub → khoa final). `!!` cảnh
+   TRỐNG → SendMessage `ytbg-sua-canh` (SỬA 4K) → `chang_c "<O>" --4k --canh b06`. Lỗi ghép / khoa final → DỪNG, báo chủ kênh.
+5. `python $S/dieu_phoi.py sau_mh2 "<O>"` → `ytbg-soat` MỚI, cổng 2 (tối đa 2 lần).
+6. `python $S/dieu_phoi.py ket_thuc "<O>"`: cổng 2 lỗi lần 1 → lời sửa (`ytbg-sua-canh` → `chang_c --4k --canh …`) → bước 5.
+   Xong → kiểm file giao, dọn tạm tuần, `_work\bao_cao_chi_phi.md`. LỆNH CUỐI: `python $S/dieu_phoi.py chi_phi "<O>"`.
+7. **Giao + báo cáo** chủ kênh (≤ 3 dòng + đường dẫn): video + voice + .srt, cổng 2 mấy lần, chỗ giữ có chủ đích, dòng TỔNG chi phí.
+
+**Video KHÔNG kịch bản, chủ kênh chỉ định ký hiệu sau khi duyệt** (`--cho-kich-ban`): duyệt → khóa gói → `dieu_phoi.py
+kich_ban "<O>" --toan-bo 2D` (hoặc `--file <.docx|.txt>`) → in lời giao GĐ1 → bước 4. `--toan-bo FACE` / chỉ THẺ → final không minh họa.
+**Gói ĐÃ KHÓA mà chủ kênh muốn sửa cắt / thêm minh họa**: `dieu_phoi.py mo_goi "<O>" --ly-do "…" [--minh-hoa] [--giu-cong1]`
+→ `gop_y` → agent edit → `sau_edit` → duyệt → … (chỉ thêm minh họa: `--minh-hoa --giu-cong1` → `kich_ban`).
+**Ô mặt riêng** (trước duyệt): `dieu_phoi.py o_mat "<O>" --goc duoi_phai --ti-le 0.85` → `sau_edit` gửi lại chủ kênh.
+Mọi `dieu_phoi.py` từ chối (mã 2) → đọc dòng `!! TỪ CHỐI`, làm đúng mốc. Gửi lời giao NGUYÊN VĂN.
+Các mốc cũ `do_xong`, `may_4k`, `sau_cong1`, `sua_nhanh`, `can_edit` đã BỎ (lệnh từ chối).
+
+## 1. Mặc định cố định — KHÔNG hỏi lại
+- Chỉ 16:9. Không zoom. Giữ 100% màu gốc (colorkeep). Âm −14 LUFS (chuẩn 1 LẦN trong chang_b). Không khử ồn.
+- Sub (chủ kênh chốt 29/11): mặc định KHÔNG in vào hình — giao file phụ đề `<tên>_sub.srt` (từ `words_final.json`, `subs.py
+  srt`; chủ kênh tải lên YouTube). Vẫn soát chính tả / tên riêng (TC-14) như cũ; TC-13 (sub đè / che) không áp dụng. Muốn in
+  sub như trước → `bat_dau … --sub-in`: CHỈ karaoke bình thường (2–3 chữ, chữ đang nói đổi vàng), `sm_overlay` KHÔNG tạo
+  tiêu đề/hook, chữ nhấn, minh họa, SFX (`sm_overlay check` báo "Chưa có tiêu đề" → bỏ qua, cố ý).
+- Loại A (chỉ quay mặt): CÓ minh họa 2D/3D + NEWS (Remotion, `remotion/README.md`). Mặt toàn khung CHỈ ở HOOK đầu video,
+  ≤ 12% thời lượng; còn lại toàn minh họa, mặt ở ô nhỏ GÓC DƯỚI PHẢI 250×256 (26/11; `slot.json`; chủ kênh muốn ô khác cho 1 video →
+  `dieu_phoi.py o_mat <O> --goc duoi_phai --ti-le 0.85 --bo-goc 28` TRƯỚC duyệt). CÓ KỊCH BẢN KÝ HIỆU → kịch bản quyết
+  đoạn nào mặt toàn khung / 2D / SCREEN / 3D / NEWS (luật hook ≤ 12% bỏ). Loại B/C: không minh họa, chủ kênh duyệt luôn file giao.
+- Lật gương + độ phân giải theo loại nguồn:
+
+  | Loại | Lật gương | Độ phân giải |
+  |---|---|---|
+  | A — chỉ có mặt (iPhone, sẵn 4K) | THEO CHẬU CÂY (26/11): cây bên PHẢI khung nguồn → CÓ (`"mirror": true`); cây bên TRÁI → KHÔNG (`"mirror": false`); không rõ → CẦN HỎI | giữ nguyên gốc |
+  | B/C — quay màn hình máy tính | KHÔNG | nâng lên 4K bằng `up4k.py` ngay sau bước dựng, trước khi làm sub |
+
+  Loại A: **SCRIPT quyết, không ai đoán** — `dieu_phoi.py bat_dau` chạy `chau_cay.py nguon` (dò cây xanh trong bình trắng trên
+  5 khung nguồn) → `_work\chau_cay.json` + dòng "LẬT GƯƠNG: CÓ/KHÔNG" trong lời giao edit; không rõ → `!! CẦN HỎI` → hỏi chủ
+  kênh rồi chạy lại `bat_dau … --lat co|khong`. `sau_edit` từ chối cut.json lệch quyết định; sau lật cây phải nằm bên TRÁI. Chủ kênh nói khác cho một video cụ thể → làm theo chủ kênh (`--lat`).
+- Kết quả: `E:\Claude YTB\<dd.mm thứ 2> - <dd.mm chủ nhật>\<tên cảnh quay>\` gồm `<tên>_16x9_final.mp4`, `<tên>_voice.wav`
+  (tiếng đã cắt, chưa chuẩn âm, khớp timeline), `<tên>_sub.srt` (chế độ sub mặc định), `_work\`. File tạm: `E:\Claude YTB\<tuần>\_tmp\` (KHÔNG ghi vào ổ C:).
+- Voice cải thiện: chủ kênh thả `<tên>_voice-enhanced-v2.wav` vào `D:\Cloud Storage YTB\GG Drive\` → §4.
+
+## 2. Hỏi khi nhận việc (gộp một câu hỏi, chỉ những gì chưa biết)
+- KHÔNG hỏi tên cảnh quay: agent edit tự chốt sau khi nghe (tiếng Việt, đọc là hiểu, ≤ 10 từ) rồi `thu_muc.py doi`.
+- Voice thu riêng? Có → loại B/C. Tên riêng nghe không rõ.
+- Loại nguồn tự xác định bằng 1 khung hình. Không chắc mới hỏi.
+
+## 3. Loại nguồn
+- **A — nói trước camera, tiếng trong máy**: `references/quy-trinh.md` §4.
+- **B — quay màn hình + webcam + voice riêng**: `references/ghep-lien-mach.md` + `references/quy-trinh.md` §5.
+- **C — quay màn hình không webcam + voice riêng**: `references/quy-trinh.md` §5.
+- **V — CHỈ CÓ VOICE, không quay mặt**: `dieu_phoi.py bat_dau --loai V --video "<voice>"` tự chạy `voice_nen.py` →
+  `_work\nguon_voice.mkv` (nền đen 4K + tiếng gốc FLAC) + `chi_voice.txt` → luồng loại A với `nguon_voice.mkv` làm video gốc:
+  `"mirror": false`, `analyze --no-face`; `o_mat.py` không dò mặt, `slot.json` `an: true` → KHÔNG ô mặt, minh họa toàn khung;
+  cổng 1 bỏ TC-00 / TC-10 / TC-20; kịch bản: đoạn không bọc → dựng 2D (báo chủ kênh).
+
+## 4. Voice cải thiện (phiên chính tự làm, không cần agent)
+```
+python $S/voice.py mux "<thư mục kết quả>/<tên>_16x9_final.mp4" "D:/Cloud Storage YTB/GG Drive/<tên>_voice-enhanced-v2.wav"
+```
+`mux` tự đo lệch, kiểm số khung rồi thay thẳng bản giao (KHÔNG giữ backup video cũ — chủ kênh 25/11). Báo lệch → DỪNG, hỏi chủ kênh. Sửa cắt sau đó → phải xuất lại voice.
+
+## 5. Vòng TỰ HỌC (ở phiên BẢO TRÌ / THIẾT KẾ) — sau mỗi góp ý của chủ kênh và sau mỗi luồng soát
+Phiên chạy chỉ ghi góp ý của chủ kênh (nguyên văn + mốc) vào `_work\gop_y.md` và việc phải sửa skill bằng `dieu_phoi.py hoc`
+(→ `kinh-nghiem/viec_hoc.md`); phiên bảo trì đọc `viec_hoc.md` và làm các bước dưới cho từng mục.
+1. Theo "Quy tắc ghi — KHÔNG trùng lặp" ở đầu `kinh-nghiem/nhat-ky.md`. Grep trước khi ghi. Lỗi khớp TC đã có → tăng
+   "Bị bắt" + tên video, không thêm dòng.
+2. Cách phòng ngừa mạnh nhất: **script tự bắt** > **sửa cột "Cách kiểm"** > **dòng luật mới**. Lỗi chính tả →
+   `references/sua-chinh-ta.json`. Mục ĐỀ XUẤT của agent (`tu_kiem_*.md`) → đưa vào script của skill (agent không tự viết script).
+3. Công cụ / từ điển: sửa ngay. Tiêu chí mới, luật mới → `kinh-nghiem/luat-cho-duyet.md`, chủ kênh duyệt rồi mới chép.
+4. Mỗi dòng luật phải qua câu hỏi: "Bỏ dòng này thì Claude có làm sai không?" Không → không thêm. Lý do / lịch sử → `kinh-nghiem/ly-do-thiet-ke.md`, không vào SKILL.md.
+5. Sửa `agents/*.md` → `python $S/cai_agent.py`. Cuối cùng `git commit -m "học: <video> — <TC>"` trong thư mục skill.
+6. Sửa script cổng / `kiem_trong.py` / `verify.ts` / `khoa.py` / `pauses.py` / `cut_qa` / `seg_qa` / `dieu_phoi.py` → BẮT BUỘC
+   chạy `python $S/bai_thu.py` — "BẮT ĐỦ" mới dùng. Lỗi mới chủ kênh bắt mà script không bắt → thêm vào bài thử rồi sửa script.
+7. KHO KHỐI HÌNH: sau cổng 2 đạt, chọn khối NHỎ tự tạo mới dùng lại được (người que, đồ vật, giao diện — KHÔNG cả cảnh) trong
+   `_work\anim\src\scenes` → chép vào `remotion/khuon/src/kho/khoi.tsx` (bỏ phụ thuộc riêng của video, ghi nguồn video).
+8. KHO GIAO DIỆN (cảnh SCREEN — dùng lại KHÔNG GIỚI HẠN): sau cổng 2 đạt, chép màn hình mới trong
+   `_work\anim\src\kho_giao_dien\` (file .tsx + dòng DANH_MUC.md + mục mới của du_lieu_mo_phong.json) về
+   `remotion/khuon/src/kho_giao_dien/`; ảnh mẫu chép sang `E:\Claude YTB\_kho\anh_mau\` (không để ảnh trong skill ở ổ C:);
+   `git commit -m "kho giao diện: <màn hình> — <video>"`.
+
+## 6. Log thời gian + chi phí
+- `dieu_phoi.py` tự ghi `_work\log_phien.jsonl` ở mỗi mốc: giờ, kết quả, `han_muc` (% khung 5 giờ · % tuần · quy đổi khoảng
+  vừa qua — cộng MỌI phiên trên máy, `scripts/han_muc.py`). KHÔNG dùng "token" trong thông báo hoàn tất của agent làm chi phí
+  (đó chỉ là ngữ cảnh lượt cuối).
+- Agent: `_work\log_buoc.jsonl` — ghi bằng `scripts/log_buoc.py bat_dau|xong` (giờ thật, có múi; agent không tự tính giây) — mỗi bước con `{"agent", "buoc", "bat_dau", "ket_thuc", "giay", "so_lan_goi_tool", "ghi_chu"}`;
+  ghi_chu nêu bước đọc file lớn / nhiều lượt suy nghĩ / chạy lại vì sao. Agent minh họa ghi thêm `"canh_loi_nhap": n` và
+  `"canh_loi_4k": n`.
+- Cuối luồng (`ket_thuc`): `_work\bao_cao_chi_phi.md` = bảng `Ai | Lượt | Quy đổi | % khung 5 giờ | % tuần | Ngữ cảnh lượt đầu |
+  Lượt làm lại | Đọc mã nguồn` (`python $S/han_muc.py --bang "<giờ bắt đầu>"` cho khoảng bất kỳ — dùng cho báo cáo A/B).
+  Bảng tính từ LƯỢT ĐẦU của phiên chạy (`han_muc.dau_phien`, ghi ở `bat_dau`), không phải từ lúc gọi `bat_dau`; `chi_phi`
+  tính lại tới lệnh cuối. Trích số đo nào cũng ghi kèm mã băm bản cắt hoặc giờ ghi file (`_work\` bị ghi đè mỗi vòng).

@@ -1,0 +1,8 @@
+{
+ "words_file": "words_final.json",
+ "accent": "yellow",
+ "punch": false,
+ "proper_nouns": ["Claude", "Anthropic", "Excel", "Internet"],
+ "emphasis": [],
+ "illustrations": []
+}

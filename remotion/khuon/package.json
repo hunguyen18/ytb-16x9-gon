@@ -1,0 +1,31 @@
+{
+  "name": "ytb-anim",
+  "version": "1.0.0",
+  "description": "khuôn dựng ANIM / NEWS cho skill ytb-16x9",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@react-three/fiber": "9.1.2",
+    "@remotion/cli": "4.0.489",
+    "@remotion/three": "4.0.489",
+    "@types/three": "0.170.0",
+    "lucide-react": "0.469.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.489",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.5",
+    "@types/react": "19.2.7",
+    "@types/web": "0.0.166",
+    "esbuild": "0.25.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "remotion studio",
+    "sync": "node scripts/sync-data.mjs",
+    "verify": "esbuild src/verify.ts --bundle --platform=node --outfile=.verify.cjs --log-level=error && node .verify.cjs",
+    "lint": "tsc"
+  }
+}
