@@ -22,7 +22,7 @@ Tiêu chí cổng 2: bảng TIÊU CHÍ trong `kinh-nghiem/nhat-ky.md` (dòng C�
 > **Độ nét là cấm kị**: không nén lại / hạ độ phân giải nguồn. Bản xem thử 1080p không vào thành phẩm; 4K render 1 lần sau duyệt.
 > **Kịch bản ký hiệu (.docx) THẮNG mặc định:** không bọc = FACE · `// \` = 2D · `[[ ]]` = SCREEN · `(( ))` = 3D · `<< >>` =
 > NEWS (link ngay sau `>>`; không link → ytbg-news tìm) · `<( )>` = THẺ. Bảng đủ: `references/ky-hieu-kich-ban.md`. Sub theo voice.
-> **File tạm chỉ ở ổ E:** (`E:\Claude YTB\<tuần>\_tmp`). Không `rm -rf` (dùng `don_tam.py`), không `taskkill /IM`.
+> **File tạm chỉ ở ổ E:** (`E:\Claude YTB\<tuần>\_tmp_gon` — riêng skill gọn). Không `rm -rf` (dùng `don_tam.py`), không `taskkill /IM`.
 > Thư mục kết quả có hậu tố ` (gon)` để không đụng kết quả của skill `ytb-16x9` cũ khi làm cùng video.
 
 ## 0. Phiên chạy
@@ -85,7 +85,7 @@ Các mốc cũ `do_xong`, `may_4k`, `sau_cong1`, `sua_nhanh`, `can_edit` đã B�
   5 khung nguồn) → `_work\chau_cay.json` + dòng "LẬT GƯƠNG: CÓ/KHÔNG" trong lời giao edit; không rõ → `!! CẦN HỎI` → hỏi chủ
   kênh rồi chạy lại `bat_dau … --lat co|khong`. `sau_edit` từ chối cut.json lệch quyết định; sau lật cây phải nằm bên TRÁI. Chủ kênh nói khác cho một video cụ thể → làm theo chủ kênh (`--lat`).
 - Kết quả: `E:\Claude YTB\<dd.mm thứ 2> - <dd.mm chủ nhật>\<tên cảnh quay>\` gồm `<tên>_16x9_final.mp4`, `<tên>_voice.wav`
-  (tiếng đã cắt, chưa chuẩn âm, khớp timeline), `<tên>_sub.srt` (chế độ sub mặc định), `_work\`. File tạm: `E:\Claude YTB\<tuần>\_tmp\` (KHÔNG ghi vào ổ C:).
+  (tiếng đã cắt, chưa chuẩn âm, khớp timeline), `<tên>_sub.srt` (chế độ sub mặc định), `_work\`. File tạm: `E:\Claude YTB\<tuần>\_tmp_gon\` (KHÔNG ghi vào ổ C:).
 - Voice cải thiện: chủ kênh thả `<tên>_voice-enhanced-v2.wav` vào `D:\Cloud Storage YTB\GG Drive\` → §4.
 
 ## 2. Hỏi khi nhận việc (gộp một câu hỏi, chỉ những gì chưa biết)
@@ -124,7 +124,7 @@ Phiên chạy chỉ ghi góp ý của chủ kênh (nguyên văn + mốc) vào `_
    `_work\anim\src\scenes` → chép vào `remotion/khuon/src/kho/khoi.tsx` (bỏ phụ thuộc riêng của video, ghi nguồn video).
 8. KHO GIAO DIỆN (cảnh SCREEN — dùng lại KHÔNG GIỚI HẠN): sau cổng 2 đạt, chép màn hình mới trong
    `_work\anim\src\kho_giao_dien\` (file .tsx + dòng DANH_MUC.md + mục mới của du_lieu_mo_phong.json) về
-   `remotion/khuon/src/kho_giao_dien/`; ảnh mẫu chép sang `E:\Claude YTB\_kho\anh_mau\` (không để ảnh trong skill ở ổ C:);
+   `remotion/khuon/src/kho_giao_dien/`; ảnh mẫu chép sang `E:\Claude YTB\_kho_gon\anh_mau\` (không để ảnh trong skill ở ổ C:);
    `git commit -m "kho giao diện: <màn hình> — <video>"`.
 
 ## 6. Log thời gian + chi phí

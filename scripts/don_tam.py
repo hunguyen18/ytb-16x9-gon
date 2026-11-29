@@ -18,13 +18,22 @@ from pathlib import Path
 ROOT = Path(r"E:\Claude YTB")
 WIN_TEMP = Path.home() / "AppData" / "Local" / "Temp"
 PAT = ("remotion-v*", "react-motion-render*", "puppeteer_dev_chrome_profile*")
+TUOI_TOI_THIEU = 6 * 3600   # skill gọn: Temp Windows CHUNG với ytb-16x9 → chỉ dọn file tạm Remotion cũ hơn 6 giờ
+
+
+def cu(x):
+    import time
+    try:
+        return time.time() - x.stat().st_mtime > TUOI_TOI_THIEU
+    except OSError:
+        return False
 
 
 def week_tmp(p):
     p = Path(p).resolve()
     for q in [p, *p.parents]:
         if q.parent == ROOT and re.fullmatch(r"\d\d\.\d\d - \d\d\.\d\d", q.name):
-            return q / "_tmp"
+            return q / "_tmp_gon"   # skill gọn: tạm RIÊNG, dọn không đụng _tmp của ytb-16x9
     sys.exit(f"!! {p} không nằm trong {ROOT}\\<dd.mm - dd.mm>\\")
 
 
@@ -46,7 +55,7 @@ def rm(p):
 
 def sot():
     out = [x for pat in PAT for x in WIN_TEMP.glob(pat)]
-    for t in ROOT.glob("*/_tmp"):
+    for t in ROOT.glob("*/_tmp_gon"):
         out += [x for x in t.iterdir()]
     return out
 
@@ -78,6 +87,8 @@ def main():
                 err.append(f"{x}: {e}")
     for pat in PAT:
         for x in WIN_TEMP.glob(pat):
+            if not cu(x):
+                continue
             n, e = rm(x)
             freed += n
             if e:

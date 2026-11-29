@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(r"E:\Claude YTB\_bai_thu\phan_xet")
+ROOT = Path(r"E:\Claude YTB\_bai_thu\phan_xet_gon")
 V3 = Path(r"C:\Users\AD\OneDrive\youtube video 1\cơ che input message.MOV")
 V3_W = r"E:\Claude YTB\16.11 - 22.11\Claude nhận được gì từ mỗi tin nhắn v3\_work"
 IMG166_CUT = Path(r"E:\Claude YTB\16.11 - 22.11\Ba thư mục Reference Assets Script của skill AB\_work\cut_16x9_enh.mp4")

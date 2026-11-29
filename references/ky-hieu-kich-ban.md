@@ -51,7 +51,7 @@ Chủ kênh gửi kịch bản .docx kèm video. Kịch bản **chỉ để bi�
 - **Kho giao diện** `remotion/khuon/src/kho_giao_dien/`: dùng lại **không giới hạn**.
   - Đọc `DANH_MUC.md` trước.
   - Màn hình thiếu mới dựng, xong cất kho.
-  - Ảnh mẫu lưu ở `E:\Claude YTB\_kho\anh_mau\`.
+  - Ảnh mẫu lưu ở `E:\Claude YTB\_kho_gon\anh_mau\`.
 
 ## NEWS (`<< … >>`, chủ kênh 25/11; link sau câu vẫn chạy)
 - **Bọc:** `<< … >>` bọc 1 hoặc nhiều câu liền nhau, được qua nhiều dòng / đoạn, mở / đóng giữa câu được.

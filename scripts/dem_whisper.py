@@ -12,7 +12,7 @@ Dùng ở: sm_overlay.py transcribe (subs.py nghe/build, cong1.py large-v3 cả 
   m = MoHinhDem("large-v3", nap)          # nap() → WhisperModel, CHỈ gọi khi trượt đệm
   segs, _ = m.transcribe(<đường dẫn | np.float32 16 kHz>, language="vi", ...)   # như faster-whisper (.start .end .text .words)
 
-Đệm ở E:\Claude YTB\_dem_whisper\ (đổi bằng biến YTB_DEM_WHISPER; tắt hẳn: YTB_KHONG_DEM=1).
+Đệm ở E:\Claude YTB\_dem_whisper_gon\ (RIÊNG skill gọn — không dùng chung đệm với ytb-16x9) (đổi bằng biến YTB_DEM_WHISPER; tắt hẳn: YTB_KHONG_DEM=1).
   python dem_whisper.py           # in số mục + dung lượng đệm
 """
 import hashlib
@@ -25,7 +25,7 @@ from types import SimpleNamespace as NS
 
 import numpy as np
 
-DEM = Path(os.environ.get("YTB_DEM_WHISPER", r"E:\Claude YTB\_dem_whisper"))
+DEM = Path(os.environ.get("YTB_DEM_WHISPER", r"E:\Claude YTB\_dem_whisper_gon"))
 THONG_KE = {"trung": 0, "truot": 0}
 SR = 16000
 

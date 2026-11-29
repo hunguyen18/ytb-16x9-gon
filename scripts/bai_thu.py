@@ -60,7 +60,7 @@ S = Path(__file__).resolve().parent
 SK = S.parent
 PY = sys.executable
 ROOT = Path(r"E:\Claude YTB\_bai_thu")
-TAM = ROOT / "_tam"
+TAM = ROOT / "_tam_gon"   # skill gọn: thư mục tạm riêng
 V1 = Path(r"E:\Claude YTB\09.11 - 15.11\Mỗi tin nhắn gửi Claude gồm những thông tin gì")
 SRC = Path(r"C:\Users\AD\OneDrive\youtube video 1\cơ che input message.MOV")
 

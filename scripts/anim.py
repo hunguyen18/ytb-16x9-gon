@@ -124,7 +124,7 @@ def prep(W: Path, som=False, quiet=False):
 def duong(W: Path):
     P = W / "anim"
     t = TOOLS
-    tmp = W.parent.parent / "_tmp"
+    tmp = W.parent.parent / "_tmp_gon"
     print(f"""cd "{P}"
 export TMP="{str(tmp).replace(chr(92), chr(92) * 2)}"; export TEMP="$TMP"   # thư mục tạm tuần (don_tam.py tao)
 python "{t / 'frames.py'}" "{P}"                    # _cut/words_face.json + f0/f1 vào beats.json (face.mp4 có sẵn, không nén lại)
