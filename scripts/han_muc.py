@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 PROJ = Path.home() / ".claude" / "projects"
-DEM = Path(r"E:\Claude YTB\_han_muc_gon\dem.json")   # skill gọn: đệm riêng
+DEM = Path(r"E:\YTB\_he_thong\dem\han_muc.json")   # skill gọn: đệm riêng
 NEO = Path(r"E:\Claude YTB\_han_muc\neo_app.json")      # {"luc": epoch, "k5": %, "tuan": %} — số thật của app
 VN = timezone(timedelta(hours=7))
 K5H, K5H_LO, K5H_HI = 127_500, 105_000, 150_000

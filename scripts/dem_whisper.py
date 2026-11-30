@@ -25,7 +25,7 @@ from types import SimpleNamespace as NS
 
 import numpy as np
 
-DEM = Path(os.environ.get("YTB_DEM_WHISPER", r"E:\Claude YTB\_dem_whisper_gon"))
+DEM = Path(os.environ.get("YTB_DEM_WHISPER", r"E:\YTB\_he_thong\dem\whisper"))
 THONG_KE = {"trung": 0, "truot": 0}
 SR = 16000
 

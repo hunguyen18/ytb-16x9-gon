@@ -62,7 +62,7 @@ KHÔNG nghe / chấm lại phần cắt, sub chữ, âm lượng (chủ kênh đ
    mối + giữa mỗi đoạn ANIM trên FINAL, thư mục giao (TC-15), **đúng ký hiệu kịch bản** (TC-21, `kich_ban.py soat`). Lưới từng
    cảnh đã gộp 4 cảnh / tấm. Đọc `cong2_bao_cao.md`.
    Có kịch bản: luật hook ≤ 12 % không áp dụng (chủ kênh quyết đoạn FACE); NEWS ngắn theo câu nói là ĐÚNG. Cảnh SCREEN: so với
-   ảnh `<O>\anh_man_hinh\` — giống giao diện thật, con trỏ bấm đúng nút đúng lúc nói, dữ liệu là dữ liệu mô phỏng (không lộ
+   mẫu ở thư mục ghi trong `_work\anh_man_hinh_can.txt` (file `S<k>…` = khối `[[ ]]` thứ k của cảnh) — giống giao diện thật, con trỏ bấm đúng nút đúng lúc nói, dữ liệu là dữ liệu mô phỏng (không lộ
    tên phiên / email thật), ô mặt (theo `slot.json`) không che chỗ đang thao tác. Không component đè chồng (19/11): dòng TC-21
    "kiểm đè" của `cong2.py` phải 0 `!!`; xem các dòng `?`; grep `data-de="tro"|"noi"` trong `anim/src` — gắn sai nghĩa
    (VD `tro` cho khối không theo con trỏ, `noi` cho thanh chat) = lỗi TC-21 kèm file + dòng.

@@ -39,8 +39,10 @@ xem thử rồi duyệt; làm cho sạch trước khi trả.
 ```
 E=SK/edit/scripts ; S=SK/scripts ; V=<video gốc> ; W=<thư mục kết quả>/_work
 ```
-1. **Đặt tên cảnh quay** ngay sau khi đọc lời (`src_words.json` / chạy analyze xong): tiếng Việt, ≤ 10 từ →
-   `python $S/thu_muc.py doi "<thư mục>" "<tên>"`; từ đây dùng đường dẫn mới. KHÔNG chạy lại transcribe.
+1. **Thư mục**: lời giao ghi "Thư mục CỐ ĐỊNH (thư mục tuần)" → KHÔNG đổi tên (cảnh đã có số + tên do chủ kênh đặt; làm việc
+   ở `<tuần>\_may\<NN>\`, bản xem thử tự vào `3_ban_cat\`). Kiểu cũ (không có dòng đó): đặt tên cảnh quay ngay sau khi đọc
+   lời, tiếng Việt ≤ 10 từ → `python $S/thu_muc.py doi "<thư mục>" "<tên>"`. KHÔNG chạy lại transcribe.
+   Kịch bản trong lời giao đã là ĐÚNG PHẦN của cảnh này (phần sau dòng `#NN`).
    Sửa chính tả / tên riêng ngay trên `src_words.json` (chỉ sửa `w`).
 2. `python $E/cut_edit.py analyze "$V" "$W/src_words.json" -o "$W"` (loại V: thêm `--no-face` nếu có; video quay đi quay lại
    nhiều lần → `cut_edit.py retext "$W"`).

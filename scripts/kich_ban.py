@@ -16,7 +16,7 @@ Ký hiệu (bảng đầy đủ: references/ky-hieu-kich-ban.md):
   .txt có mốc [m:ss.s] đầu dòng (kich_ban_tu_ban_cat.txt): bỏ mốc, bỏ phần đầu trước dòng có mốc đầu tiên và từ dòng
   "--- … ---" trở đi (phần hỏi chủ kênh); { … } sau câu = gợi ý hình → trường "y" của câu, không tính vào lời.
 
-  python kich_ban.py doc  <kịch bản.docx|.txt|.md> <W>   # phiên chính, lúc nhận việc → <W>/kich_ban.json + kich_ban.txt
+  python kich_ban.py doc  <kịch bản.docx|.txt|.md> <W> [--canh NN]   # → <W>/kich_ban.json + kich_ban.txt; --canh: chỉ phần sau dòng #NN
   python kich_ban.py kiem <W>                            # agent edit (kiem_tieng.py gọi): ý LẶP 2 lần / ý CHƯA CÓ trong bản cắt
   python kich_ban.py gioi <W>                            # agent minh họa (anim.py prep tự gọi): gióng vào words_final →
                                                          #   <W>/doan_kich_ban.json (đoạn liền: loại, mốc bản cắt, link NEWS)
@@ -80,12 +80,21 @@ def doc_doan(f):
     return lines
 
 
-def doc(src, W):
+def doc(src, W, canh=None):
     W.mkdir(parents=True, exist_ok=True)
+    doan = doc_doan(src)
+    if canh is not None:                           # ytb-16x9-gon (30/11): 1 kịch bản cả video, mỗi cảnh mở bằng dòng `#NN`
+        import tuan
+        co = tuan.cac_canh(doan)
+        doan = tuan.doan_canh(doan, canh)
+        if not doan:
+            print(f"!! kịch bản không có phần cảnh #{int(canh):02d} (dòng riêng `#{int(canh):02d}` trước đoạn của cảnh) — "
+                  f"các cảnh thấy được: {', '.join(f'#{x:02d}' for x in co) or 'không có dòng #NN nào'}")
+            return 1
     cur, mo_tai, cau, loi = "FACE", None, [], []
     # vùng << >>: số vùng đang mở · câu đầu vùng · đếm vùng · vùng VỪA đóng còn chờ link ngay sau >>
     vung, vung_dau, n_vung, cho_link = None, 0, 0, None
-    for pi, para in enumerate(doc_doan(src)):
+    for pi, para in enumerate(doan):
         urls = URL.findall(para)
         body = URL.sub(" \x00 ", para)             # che URL ("https://" có "//") rồi mới dò ký hiệu
 
@@ -427,7 +436,8 @@ def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ("doc", "kiem", "gioi", "soat"):
         sys.exit(__doc__)
     if sys.argv[1] == "doc":
-        sys.exit(doc(Path(sys.argv[2]), tu_W(sys.argv[3])))
+        sys.exit(doc(Path(sys.argv[2]), tu_W(sys.argv[3]),
+                     int(sys.argv[sys.argv.index("--canh") + 1]) if "--canh" in sys.argv else None))
     W = tu_W(sys.argv[2])
     if sys.argv[1] == "kiem":
         kiem(W)

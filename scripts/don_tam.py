@@ -31,6 +31,11 @@ def cu(x):
 
 def week_tmp(p):
     p = Path(p).resolve()
+    import tuan                                   # 30/11: cảnh trong thư mục tuần E:\YTB → tạm RIÊNG cảnh ở _he_thong\tam
+    if tuan.la_tuan(p):
+        q = next((x for x in [p, *p.parents] if x.parent.name == "_may"), None)
+        if q:
+            return tuan.tam(q)
     for q in [p, *p.parents]:
         if q.parent == ROOT and re.fullmatch(r"\d\d\.\d\d - \d\d\.\d\d", q.name):
             return q / "_tmp_gon"   # skill gọn: tạm RIÊNG, dọn không đụng _tmp của ytb-16x9
@@ -55,7 +60,8 @@ def rm(p):
 
 def sot():
     out = [x for pat in PAT for x in WIN_TEMP.glob(pat)]
-    for t in ROOT.glob("*/_tmp_gon"):
+    import tuan
+    for t in [*ROOT.glob("*/_tmp_gon"), *((tuan.HE_THONG / "tam").glob("*") if (tuan.HE_THONG / "tam").is_dir() else [])]:
         out += [x for x in t.iterdir()]
     return out
 

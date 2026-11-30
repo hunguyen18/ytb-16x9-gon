@@ -5,11 +5,16 @@ Chủ kênh gửi kịch bản .docx kèm video. Kịch bản **chỉ để bi�
 - Ý tưởng hình cụ thể: agent minh họa tự nghĩ.
 - Lời nói khớp kịch bản khoảng 80 % chữ, đúng 100 % ý và thứ tự. Mọi phép so đều theo **ý + thứ tự**, không đòi khớp từng chữ.
 
+**Chia cảnh (30/11, thư mục tuần):** 1 kịch bản cho cả video; mỗi cảnh mở bằng 1 dòng riêng `#01`, `#02`… (được thêm tên:
+`#02 Skill là gì`). Số cảnh = số đầu tên thư mục `2_nguyen_lieu\02 …\`. Trong thư mục cảnh: video quay chính không tiền tố;
+`S<k>[-<bước>]_…` = mẫu cho khối `[[ ]]` thứ k CỦA CẢNH (đếm trong cảnh, không đếm cả kịch bản); `D<k>_…` = ảnh gợi ý khối
+`// \\` thứ k (tùy chọn). Cảnh chỉ 1 khối `[[ ]]` → không cần tiền tố S. Máy đối chiếu trước khi chạy và báo chỗ thiếu.
+
 | Ký hiệu | Loại | Dựng thế nào |
 |---|---|---|
 | (không bọc) | **FACE** | Chỉ cắt voice + video, mặt toàn khung, **vẫn có sub karaoke**. Không minh họa. Luôn có video. |
 | `// … \\` | **2D** | Minh họa 2D theo lời. Có video thì có ô mặt, chỉ có voice thì không. |
-| `[[ … ]]` | **SCREEN** | Mô phỏng thao tác trên màn hình Claude từ ảnh chụp và / hoặc video quay màn hình (`anh_man_hinh\` cạnh video, đánh số theo thứ tự thao tác: `01_chat.png`, `02_menu_cong.png`, `03_upload_skill.mp4`…). Xem chi tiết bên dưới. |
+| `[[ … ]]` | **SCREEN** | Mô phỏng thao tác trên màn hình Claude từ ảnh chụp và / hoặc video quay màn hình (thư mục tuần: file `S<k>-1_chat.png`, `S<k>-2_menu_cong.png`, `S<k>-3_upload.mp4`… trong thư mục cảnh; kiểu cũ: `anh_man_hinh\` cạnh video). Xem chi tiết bên dưới. |
 | `(( … ))` | **3D** | Minh họa 3D theo luật hiện tại (`remotion/luat-gon.md`). Chủ kênh ít dùng. Có video thì có ô mặt. |
 | `<( … )>` | **THẺ** | (26/11) Mặt **toàn khung, KHÔNG thu nhỏ** + thẻ sticker 2D bên PHẢI người, NGANG ĐỈNH ĐẦU (giấy kem viền đậm, bóng chấm bi, băng dính, nhãn cam + hàng ô biểu tượng). Xem chi tiết bên dưới. |
 | `<< … >>` | **NEWS** | (25/11) Bọc 1 hoặc nhiều câu liền nhau = hiện bài viết suốt vùng bọc. Link ngay sau `>>` = nguồn đã duyệt; không link → agent `ytbg-news` tìm nguồn. Xem chi tiết bên dưới. |
@@ -51,7 +56,7 @@ Chủ kênh gửi kịch bản .docx kèm video. Kịch bản **chỉ để bi�
 - **Kho giao diện** `remotion/khuon/src/kho_giao_dien/`: dùng lại **không giới hạn**.
   - Đọc `DANH_MUC.md` trước.
   - Màn hình thiếu mới dựng, xong cất kho.
-  - Ảnh mẫu lưu ở `E:\Claude YTB\_kho_gon\anh_mau\`.
+  - Ảnh mẫu lưu ở `E:\YTB\_he_thong\kho_giao_dien\anh_mau\`.
 
 ## NEWS (`<< … >>`, chủ kênh 25/11; link sau câu vẫn chạy)
 - **Bọc:** `<< … >>` bọc 1 hoặc nhiều câu liền nhau, được qua nhiều dòng / đoạn, mở / đóng giữa câu được.

@@ -81,7 +81,7 @@ sys.path.insert(0, str(S))
 import han_muc  # noqa: E402
 
 MOC = ("bat_dau", "sau_edit", "do_xong", "may_4k", "news", "sau_cong1", "chang_c", "sau_mh2", "ket_thuc", "han_muc", "chi_phi",
-       "can_edit", "ghi_cong", "ghi_tu_kiem", "gd1_kiem", "gop_y", "kich_ban", "o_mat", "mo_goi", "duyet", "sua_nhanh", "hoc")
+       "can_edit", "ghi_cong", "ghi_tu_kiem", "gd1_kiem", "gop_y", "kich_ban", "o_mat", "mo_goi", "duyet", "sua_nhanh", "hoc", "don_canh")
 
 
 def arg(name, default=None):
@@ -224,10 +224,41 @@ def loi_mirror(W, st):
 
 # ───────────── bat_dau ─────────────
 def bat_dau():
-    V = arg("--video")
-    if not V or not Path(V).exists():
-        tu_choi("cần --video <video gốc / voice> có thật")
-    V = Path(V)
+    # 30/11 (chủ kênh chốt): THƯ MỤC TUẦN E:\YTB\<năm>-W<tuần> <tên>\ — `--tuan <thư mục tuần> --canh NN` tự lấy video quay
+    # chính + mẫu [[ ]] trong 2_nguyen_lieu\NN…\, kịch bản 1_kich_ban\*.docx (phần sau dòng #NN); làm việc ở _may\NN\.
+    # (--video <file> vẫn chạy kiểu cũ, ra E:\Claude YTB\<tuần>\…)
+    import tuan as TU
+    T, nl, kb_canh = None, None, None
+    if arg("--tuan"):
+        T = Path(arg("--tuan"))
+        if not (T / "2_nguyen_lieu").is_dir():
+            tu_choi(f"{T} không phải thư mục tuần (thiếu 2_nguyen_lieu) — tạo bằng: python tuan.py tao \"<tên video>\"")
+        if not (arg("--canh") or "").isdigit():
+            tu_choi("cần --canh NN (số cảnh, khớp dòng #NN trong kịch bản và tên thư mục cảnh)")
+        n = int(arg("--canh"))
+        import kich_ban as KB
+        kbs = TU.kich_ban_docx(T)
+        if len(kbs) > 1:
+            tu_choi(f"1_kich_ban có {len(kbs)} file .docx — chỉ để 1 kịch bản cho cả video")
+        dd = TU.doan_canh(KB.doc_doan(kbs[0]), n) if kbs else None
+        if kbs and not dd:
+            tu_choi(f"kịch bản {kbs[0].name} không có phần cảnh #{n:02d} (dòng riêng `#{n:02d}` trước đoạn của cảnh)")
+        nl, loi_nl, cb_nl = TU.quet(T, n, dd)
+        for x in cb_nl:
+            print("?  " + x)
+        if loi_nl and "--bo-qua-thieu" not in sys.argv:
+            print("\n".join("!! " + x for x in loi_nl) + "\n→ HỎI chủ kênh (gộp 1 câu): bổ sung / đổi tên file trong "
+                  f"{T / '2_nguyen_lieu'} rồi chạy lại (hoặc thêm --bo-qua-thieu nếu cố ý thiếu)")
+            sys.exit(1)
+        if not nl or not nl.get("video"):
+            tu_choi("không xác định được video quay chính của cảnh")
+        V = Path(nl["video"])
+        kb_canh = (kbs[0], n) if kbs else None
+    else:
+        V = arg("--video")
+        if not V or not Path(V).exists():
+            tu_choi("cần --tuan <thư mục tuần> --canh NN (hoặc --video <file> kiểu cũ)")
+        V = Path(V)
     loai = (arg("--loai", "A") or "A").upper()
     if loai not in ("A", "B", "C", "V"):
         tu_choi("--loai phải là A, B, C hoặc V")
@@ -236,8 +267,12 @@ def bat_dau():
     if rc:
         tu_choi(f"không đọc được {V}")
     tai = time.time() - t0
-    rc, out = chay([PY, S / "thu_muc.py", "tao", V.stem], in_ra=False)
-    O = Path(out.strip().splitlines()[-1])
+    if T:
+        O = T / "_may" / nl["canh"]
+        (O / "_work").mkdir(parents=True, exist_ok=True)
+    else:
+        rc, out = chay([PY, S / "thu_muc.py", "tao", V.stem], in_ra=False)
+        O = Path(out.strip().splitlines()[-1])
     W = O / "_work"
     if not (W / "kiem-duyet.json").exists():
         (W / "kiem-duyet.json").write_text(json.dumps({"lich_su": []}, ensure_ascii=False), encoding="utf-8")
@@ -252,8 +287,12 @@ def bat_dau():
           "duyet_chu_kenh": loai in ("A", "V") and "--khong-duyet" not in sys.argv, "bat_dau": datetime.now().astimezone().isoformat(timespec="seconds"),
           # 18/11: lượt đầu của phiên chạy (trước bat_dau) — bảng chi phí tính từ đây, không mất lượt chuẩn bị
           "dau_phien": datetime.fromtimestamp(han_muc.dau_phien(han_muc.nap(), time.time())).astimezone().isoformat(timespec="seconds")}
+    if T:
+        st.update(tuan=str(T), canh=nl["canh"], ten=nl["ten"])
+        (W / "nguyen_lieu.json").write_text(json.dumps(nl, ensure_ascii=False, indent=1), encoding="utf-8")
     free = shutil.disk_usage("C:\\").free / 1e9
-    print(f"thư mục kết quả (tên TẠM, agent edit đổi sau khi nghe): {O}\n{exp}\nổ C: còn {free:.0f} GB · đọc nguồn {tai:.0f}s")
+    print((f"cảnh {nl['canh']} \"{nl['ten']}\" · video quay: {V.name} · làm việc ở {O}" if T else
+           f"thư mục kết quả (tên TẠM, agent edit đổi sau khi nghe): {O}") + f"\n{exp}\nổ C: còn {free:.0f} GB · đọc nguồn {tai:.0f}s")
     if free < 30:
         print("!! ổ C: còn < 30 GB → báo chủ kênh trước khi chạy")
     hoi = []
@@ -269,13 +308,17 @@ def bat_dau():
         print(f"chậu cây trên nguồn: {cc['mo_ta']} → mirror {cc['mirror']} ({cc['nguon_quyet'] or 'chưa quyết'})")
         hoi += h
         st["mirror"] = cc["mirror"]
-    kb = arg("--kich-ban")
+    kb = arg("--kich-ban") or (str(kb_canh[0]) if kb_canh else None)
     if kb:
-        rc, out = chay([PY, S / "kich_ban.py", "doc", kb, O], st)
+        rc, out = chay([PY, S / "kich_ban.py", "doc", kb, O] + (["--canh", str(kb_canh[1])] if kb_canh else []), st)
         hoi += [x for x in out.splitlines() if x.startswith("!!")]
         st["kich_ban"] = kb
         k = json.loads((W / "kich_ban.json").read_text(encoding="utf-8")) if (W / "kich_ban.json").exists() else {"cau": []}
-        if any(c.get("loai") == "SCREEN" for c in k["cau"]):
+        if any(c.get("loai") == "SCREEN" for c in k["cau"]) and nl:
+            am = TU.mau_man_hinh(nl, W) or (W / "mau_man_hinh")     # liên kết cứng mẫu S1…, S2… (không tốn chỗ)
+            (W / "anh_man_hinh_can.txt").write_text(str(am), encoding="utf-8")
+            print(f"SCREEN: {len(nl['screen'])} khối [[ ]] · mẫu → {am} (khối k = file S<k>…; nguyen_lieu.json)")
+        elif any(c.get("loai") == "SCREEN" for c in k["cau"]):
             am = V.parent / "anh_man_hinh"
             # 17/11 (A/B IMG_0166): clip có thể chỉ là 1 phần kịch bản → ở đây CHỈ cảnh báo; chặn thật ở `kich_ban.py gioi`
             # (sau edit, khi biết đoạn SCREEN có thật trong lời đã cắt không) — gioi đọc lại đường dẫn từ file dưới
@@ -308,9 +351,11 @@ def bat_dau():
         f"Kịch bản: {W / 'kich_ban.txt'}" if kb else "Kịch bản: không",
         "Sub: bạn KHÔNG làm sub / hook / hiệu ứng — chang_b.py tự dựng words_final + <tên>_sub.srt",
         f"Nhận giọng nguồn: {'đã có ' + str(W / 'src_words.json') + ' (KHÔNG chạy lại transcribe)' if (W / 'src_words.json').exists() else 'chưa — tự chạy'}",
-        "Trả: TRẠNG THÁI: CHỜ CHỦ KÊNH DUYỆT (hoặc CẦN HỎI) + đường dẫn thư mục MỚI sau khi đổi tên. Báo cáo ≤ 3 KB.",
+        ("Thư mục CỐ ĐỊNH (thư mục tuần) — KHÔNG đổi tên, KHÔNG chạy thu_muc.py doi. " if T else "")
+        + "Trả: TRẠNG THÁI: CHỜ CHỦ KÊNH DUYỆT (hoặc CẦN HỎI)" + ("" if T else " + đường dẫn thư mục MỚI sau khi đổi tên")
+        + ". Báo cáo ≤ 3 KB.",
     ])
-    print(f"Agent trả CHỜ CHỦ KÊNH DUYỆT → python dieu_phoi.py sau_edit \"<thư mục MỚI>\"")
+    print(f"Agent trả CHỜ CHỦ KÊNH DUYỆT → python dieu_phoi.py sau_edit \"{O if T else '<thư mục MỚI>'}\"")
     print(line)
 
 
@@ -1011,9 +1056,16 @@ def _cho_duyet(W, st, ly_do):
     srt = sorted(O.glob("*_sub.srt"))
     fin = file_giao(O)[0]
     xem = fin[0] if st.get("loai") in ("B", "C") and fin else W / "xem_thu_cong1.mp4"
+    if st.get("tuan") and xem.exists():          # 30/11: bản xem thử vào 3_ban_cat\ bằng LIÊN KẾT CỨNG (không tốn chỗ)
+        import tuan as TU
+        bx = Path(st["tuan"]) / "3_ban_cat" / f"{st['canh']}_xem_thu.mp4"
+        TU.lien_ket(xem, bx)
+        xem = bx
     print("\n── GỬI CHỦ KÊNH — DUYỆT BẢN CẮT" + (" (chưa minh họa; ô mặt nhỏ là chỗ minh họa sẽ phủ)" if st.get("loai") in ("A", "V") else "") + " ──")
     print(f"Bản xem: {xem}" + (f"\nPhụ đề: {srt[0]}" if srt else "") + f"\nGhi chú cắt (giữ có chủ đích): {W / 'cut.json'} (_notes)")
-    print("Chủ kênh trả lời: \"duyệt\" — hoặc góp ý (mốc m:ss theo bản xem + việc cần sửa).")
+    print("Chủ kênh trả lời: \"duyệt\" — hoặc góp ý (mốc m:ss theo bản xem + việc cần sửa)."
+          + (f" Tự cắt trên CapCut: lưu {st['canh']}_capcut.mp4 vào 3_ban_cat (chưa nhận tự động — báo phiên chính)."
+             if st.get("tuan") else ""))
     print("──")
     print(f"→ chủ kênh \"duyệt\": (NỀN) python dieu_phoi.py duyet \"{O}\"   (4K + khóa gói → lời giao agent minh họa)")
     print(f"→ chủ kênh góp ý: python dieu_phoi.py gop_y \"{O}\" --noi-dung \"<nguyên văn góp ý>\"   (→ agent edit sửa)")
@@ -1446,6 +1498,15 @@ def ket_thuc(W):
     fin, voi = file_giao(O)
     if not fin or not voi:
         tu_choi("thiếu file giao (final / voice)")
+    if st.get("tuan"):                            # 30/11: thứ để đăng → 4_thanh_pham\ (liên kết cứng, tên theo cảnh)
+        import tuan as TU
+        TP = Path(st["tuan"]) / "4_thanh_pham"
+        ten = st.get("ten") or st["canh"]
+        TU.lien_ket(fin[0], TP / f"{ten}.mp4")
+        TU.lien_ket(voi[0], TP / f"{ten}_voice.wav")
+        for x in sorted(O.glob("*_sub.srt"))[:1]:
+            TU.lien_ket(x, TP / f"{ten}.srt")
+        print(f"thành phẩm → {TP / (ten + '.mp4')} (+ _voice.wav, .srt)")
     rc, out = chay([PY, S / "don_tam.py", "don", O], st, in_ra=False)
     don = next((x for x in out.splitlines() if x.startswith("đã dọn")), out.strip()[-200:])
     bang = ghi_chi_phi(W, st)
@@ -1462,6 +1523,33 @@ def ket_thuc(W):
     print(f"→ LỆNH CUỐI CÙNG của phiên chạy (sau khi viết báo cáo cho chủ kênh): python dieu_phoi.py chi_phi \"{O}\" "
           "— tính lại bảng tới lúc đó (lượt sau ket_thuc cũng được đếm)")
     print("→ báo chủ kênh 1 dòng (không bắt buộc): muốn video sau nhẹ hơn thì gõ /clear trước khi bắt đầu.")
+    if st.get("tuan"):
+        print(f"→ chủ kênh chốt video xong (đã xem thành phẩm): HỎI rồi mới chạy python dieu_phoi.py don_canh \"{O}\" — xóa file "
+              "lớn trong _may (thành phẩm ở 4_thanh_pham vẫn còn, là liên kết cứng)")
+
+
+# ───────────── don_canh: dọn _may\NN sau khi chủ kênh chốt video (30/11) ─────────────
+def don_canh(W):
+    """Xóa file ≥ 5 MB trong _may/NN (bản cắt 4K, ô mặt, cảnh render, bản nháp…) + bản xem thử trong 3_ban_cat. Giữ file nhỏ
+    (cut.json, kịch bản, beats, mã cảnh…) để sửa lại được. Thành phẩm ở 4_thanh_pham là liên kết cứng → vẫn còn nguyên.
+    Chỉ chạy khi chủ kênh đồng ý (phiên chính hỏi trước)."""
+    O = W.parent
+    st = doc_st(W)
+    if not st.get("tuan"):
+        tu_choi("chỉ dùng cho cảnh trong thư mục tuần E:/YTB")
+    T = Path(st["tuan"])
+    ten = st.get("ten") or st["canh"]
+    if not (T / "4_thanh_pham" / f"{ten}.mp4").exists():
+        tu_choi(f"chưa có thành phẩm {T / '4_thanh_pham' / (ten + '.mp4')} — chạy ket_thuc trước")
+    freed, n = 0, 0
+    for f in sorted(O.rglob("*")):
+        if f.is_file() and not f.is_symlink() and f.stat().st_size >= 5 << 20 and "node_modules" not in f.parts:
+            freed += f.stat().st_size; n += 1
+            f.unlink()
+    for f in (T / "3_ban_cat").glob(f"{st['canh']}_*"):
+        f.unlink(); n += 1
+    log(W, "don_canh", f"xóa {n} file, {freed / 1e9:.2f} GB")
+    print(f"đã dọn cảnh {st['canh']}: {n} file, {freed / 1e9:.2f} GB (giữ file nhỏ để sửa lại; thành phẩm ở {T / '4_thanh_pham'})")
 
 
 # ───────────── hoc: hoãn việc sửa skill sang phiên bảo trì (29/11) ─────────────
@@ -1534,7 +1622,7 @@ def main():
      "sau_mh2": sau_mh2,
      "ket_thuc": ket_thuc, "chi_phi": chi_phi, "can_edit": can_edit, "ghi_cong": ghi_cong, "ghi_tu_kiem": ghi_tu_kiem,
      "gd1_kiem": gd1_kiem, "gop_y": gop_y, "kich_ban": kich_ban_sau, "o_mat": o_mat_rieng, "mo_goi": mo_goi,
-     "duyet": duyet, "sua_nhanh": sua_nhanh, "hoc": hoc}[moc](W)
+     "duyet": duyet, "sua_nhanh": sua_nhanh, "hoc": hoc, "don_canh": don_canh}[moc](W)
 
 
 if __name__ == "__main__":

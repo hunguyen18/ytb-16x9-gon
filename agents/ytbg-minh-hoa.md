@@ -41,9 +41,12 @@ Thấy lỗi thật trong gói (VD sai chính tả sub) → KHÔNG tự sửa; g
    **CÓ KỊCH BẢN KÝ HIỆU (17/11, `_work\doan_kich_ban.json` — `anim.py prep` tự gióng)**: LOẠI ĐOẠN do chủ kênh quyết, bạn chỉ
    nghĩ Ý TƯỞNG HÌNH bên trong. Bảng ký hiệu: `SK/references/ky-hieu-kich-ban.md`.
    - `FACE` (không bọc) → beat `label: "FACE"` (mặt toàn khung, chỉ cắt; sub phủ sau). Luật hook ≤ 12 % KHÔNG áp dụng.
-   - `2D` → `ANIM` (`kieu` bỏ trống hoặc `"2D"`). `3D` → `ANIM`, `kieu: "3D"` (luật 3D hiện tại).
+   - `2D` → `ANIM` (`kieu` bỏ trống hoặc `"2D"`). Khối `// \\` thứ k của cảnh có ảnh gợi ý `D<k>…` (`_work\nguyen_lieu.json`
+     → `hinh_2d`) → dựa theo ảnh đó (logo / sản phẩm thật thì đưa ảnh vào cảnh); không có thì tự nghĩ hình. `3D` → `ANIM`, `kieu: "3D"` (luật 3D hiện tại).
    - `SCREEN` → `ANIM`, `kieu: "SCREEN"`: mô phỏng thao tác trên màn hình Claude giống mẫu NHẤT có thể. Mẫu = ảnh chụp và / hoặc
-     VIDEO QUAY MÀN HÌNH trong `<thư mục video gốc>\anh_man_hinh\` → `python SK/scripts/khung_mau.py "<…>\anh_man_hinh" "<W>"`
+     VIDEO QUAY MÀN HÌNH ở thư mục ghi trong `_work\anh_man_hinh_can.txt` (thư mục tuần: `_work\mau_man_hinh\` — file `S<k>…` =
+     khối `[[ ]]` thứ k CỦA CẢNH theo thứ tự trong kịch bản, `S<k>-1`, `S<k>-2` = thứ tự thao tác; `_work\nguyen_lieu.json` ghi
+     câu mở đầu từng khối + ảnh gợi ý `D<k>` cho khối `// \\` thứ k) → `python SK/scripts/khung_mau.py "<thư mục đó>" "<W>"`
      (mỗi trạng thái màn hình 1 khung + lưới + mốc màn hình đổi = thứ tự bấm) → xem `W\khung_mau\luoi_*.jpg` trước, PNG khi cần
      chi tiết. Video quay chỉ là MẪU, KHÔNG đưa vào thành phẩm. Đọc `anim/src/kho_giao_dien/DANH_MUC.md` TRƯỚC, có sẵn thì ghép lại, thiếu mới dựng (bằng code, nét 4K, dữ liệu
      `du_lieu_mo_phong.json` — KHÔNG chép dữ liệu thật). `Camera` zoom vào/ra theo chỗ đang nói, `ConTro` bấm ĐÚNG chữ chủ kênh

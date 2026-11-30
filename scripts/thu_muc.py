@@ -34,6 +34,10 @@ def main():
         print(out)
         return
     old, ten = Path(sys.argv[2]), " ".join(sys.argv[3].split())
+    import tuan                                   # 30/11: cảnh trong thư mục tuần E:\YTB — tên cố định, KHÔNG đổi
+    if tuan.la_tuan(old):
+        print(old)
+        return
     n = len(ten.split())
     if n > MAX_TU:
         sys.exit(f"!! tên dài {n} từ > {MAX_TU} — rút gọn lại")

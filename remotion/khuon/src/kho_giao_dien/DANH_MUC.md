@@ -7,7 +7,7 @@ Chủ kênh chốt 17/11:
 ## Cách dựng một màn hình mới
 1. **Mẫu:** ảnh chụp và / hoặc video quay màn hình của chủ kênh trong `anh_man_hinh\` cạnh video (`01_chat.png`,
    `02_menu_cong.png`, `03_upload_skill.mp4`…). Video → `khung_mau.py` → `W\khung_mau\` (1 khung / trạng thái + lưới + thứ tự bấm).
-   - Chép ảnh mẫu sang `E:\Claude YTB\_kho_gon\anh_mau\<tên màn hình>.png` (KHÔNG để ảnh trong skill ở ổ C:).
+   - Chép ảnh mẫu sang `E:\YTB\_he_thong\kho_giao_dien\anh_mau\<tên màn hình>.png` (KHÔNG để ảnh trong skill ở ổ C:).
 2. **Dựng lại bằng code** (div / SVG / icon `lucide-react`) theo đúng bố cục, màu, cỡ chữ của ảnh mẫu, ở khung 1920×1080. Vẽ bằng code nên zoom sâu vẫn nét ở 4K.
    - KHÔNG dùng ảnh chụp phóng to làm nền, vì ảnh chỉ khoảng 1920 px, phóng lên 4K sẽ mềm: trái luật không giảm độ nét.
 3. **Dữ liệu:** lấy từ `du_lieu_mo_phong.json`, KHÔNG chép tên phiên chat, email, thư mục thật của chủ kênh.

@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+r"""tuan — THƯ MỤC LÀM VIỆC THEO TUẦN của skill ytb-16x9-gon (chủ kênh chốt 30/11). Mỗi tuần 1 video:
+
+  E:\YTB\<năm>-W<tuần> <tên video>\
+    1_kich_ban\     kich_ban.docx — 1 file cho cả video, mỗi cảnh mở bằng 1 dòng riêng `#02` (hoặc `#02 Tên cảnh`)
+    2_nguyen_lieu\  mỗi cảnh 1 thư mục, tên BẮT ĐẦU bằng số cảnh: `02 Skill la gi\`
+                      video quay chính = file video / tiếng KHÔNG có tiền tố S/D (giữ tên iPhone)
+                      S1…, S2… = mẫu cho khối [[ ]] thứ 1, 2 CỦA CẢNH ĐÓ (S1-1, S1-2 = thứ tự thao tác)
+                      D1…, D2… = ảnh gợi ý cho khối // \\ thứ 1, 2 (tùy chọn)
+                      cảnh chỉ có 1 khối [[ ]] → mọi file không tiền tố khác video quay chính thuộc khối đó
+    3_ban_cat\      <NN>_xem_thu.mp4 (liên kết cứng tới bản xem thử của agent edit — không tốn thêm chỗ) · <NN>_capcut.mp4
+    4_thanh_pham\   <tên cảnh>.mp4 · <tên cảnh>_voice.wav · <tên cảnh>.srt (liên kết cứng tới bản giao)
+    _may\<NN>\      thư mục làm việc của máy cho cảnh NN (= <O>; bên trong có _work\) — dọn file lớn sau khi giao
+  E:\YTB\_he_thong\  tam\ (file tạm theo cảnh) · dem\ (đệm nhận giọng, hạn mức) · kho_giao_dien\anh_mau\
+
+    python tuan.py tao "<tên video>" [--ngay YYYY-MM-DD]   # tạo E:\YTB\<năm>-W<tuần> <tên>\ + 1_kich_ban + 2_nguyen_lieu
+    python tuan.py quet "<thư mục tuần>" <NN>              # in nguyên liệu cảnh NN + lỗi (không ghi gì)
+"""
+import json
+import os
+import re
+import sys
+import zipfile
+from datetime import date, datetime
+from pathlib import Path
+
+ROOT = Path(r"E:\YTB")
+HE_THONG = ROOT / "_he_thong"
+VID = {".mov", ".mp4", ".m4v", ".mkv", ".avi", ".webm"}
+AUD = {".wav", ".m4a", ".mp3", ".aac", ".flac"}
+IMG = {".png", ".jpg", ".jpeg", ".webp"}
+TIEN_TO = re.compile(r"^([SD])(\d+)(?:-(\d+))?(?=[_\-\s.]|$)", re.I)
+MOC_CANH = re.compile(r"^\s*#\s*(\d{1,3})\b")
+
+
+def so(n):
+    return f"{int(n):02d}"
+
+
+def la_tuan(p):
+    """p nằm trong E:\\YTB\\<tuần>\\… → thư mục tuần, không thì None."""
+    p = Path(p).resolve()
+    for q in [p, *p.parents]:
+        if q.parent == ROOT and not q.name.startswith("_"):
+            return q
+    return None
+
+
+def thu_muc_canh(T, n):
+    goc = Path(T) / "2_nguyen_lieu"
+    ds = [d for d in goc.iterdir() if d.is_dir() and re.match(rf"^0*{int(n)}(?!\d)", d.name)] if goc.is_dir() else []
+    return ds
+
+
+def kich_ban_docx(T):
+    ds = sorted(x for x in (Path(T) / "1_kich_ban").glob("*.docx") if not x.name.startswith("~$"))
+    return ds
+
+
+def doan_canh(docx_doan, n):
+    """danh sách đoạn văn (doc_doan của kich_ban.py) → chỉ phần của cảnh n (sau dòng `#NN`, tới dòng `#…` kế)."""
+    out, trong = [], False
+    for p in docx_doan:
+        m = MOC_CANH.match(p)
+        if m:
+            trong = int(m[1]) == int(n)
+            continue
+        if trong:
+            out.append(p)
+    return out
+
+
+def cac_canh(docx_doan):
+    return [int(m[1]) for p in docx_doan for m in [MOC_CANH.match(p)] if m]
+
+
+def khoi(doan, mo, dong):
+    """các khối ký hiệu theo thứ tự trong phần kịch bản của cảnh → [câu mở đầu ~8 từ]."""
+    text = " ".join(doan)
+    text = re.sub(r"https?://\S+", " ", text)                   # URL có "//" — che trước khi dò
+    out = []
+    for m in re.finditer(re.escape(mo) + r"(.*?)" + re.escape(dong), text, flags=re.S):
+        out.append(" ".join(m[1].split()[:8]))
+    return out
+
+
+def quet(T, n, docx_doan=None):
+    """→ (nl dict, lỗi [str], cảnh báo [str]). nl = {canh, ten, thu_muc, video, screen: [{khoi, mo_dau, files}], hinh_2d: […]}"""
+    T = Path(T)
+    loi, canh_bao = [], []
+    ds = thu_muc_canh(T, n)
+    if not ds:
+        return None, [f"không có thư mục cảnh {so(n)} trong {T / '2_nguyen_lieu'} (tên phải bắt đầu bằng {so(n)})"], []
+    if len(ds) > 1:
+        return None, [f"có {len(ds)} thư mục cùng số cảnh {so(n)}: " + " · ".join(d.name for d in ds)], []
+    D = ds[0]
+    files = sorted(x for x in D.iterdir() if x.is_file() and not x.name.startswith((".", "~$")))
+    chinh, s_files, d_files, khac = [], {}, {}, []
+    for f in files:
+        m = TIEN_TO.match(f.name)
+        if m:
+            (s_files if m[1].upper() == "S" else d_files).setdefault(int(m[2]), []).append(f)
+        elif f.suffix.lower() in VID | AUD:
+            chinh.append(f)
+        else:
+            khac.append(f)
+    if not chinh:
+        loi.append(f"cảnh {so(n)}: không thấy video quay chính (file video không có tiền tố S/D) trong {D}")
+    elif len(chinh) > 1:
+        # cảnh chỉ 1 khối [[ ]] được phép để video quay màn hình không tiền tố — nhưng phải phân biệt được video quay chính
+        loi.append(f"cảnh {so(n)}: có {len(chinh)} file video không tiền tố ({', '.join(x.name for x in chinh)}) — "
+                   "đặt tiền tố S1… cho video quay màn hình để máy biết đâu là video quay chính")
+    sc = khoi(docx_doan, "[[", "]]") if docx_doan is not None else []
+    d2 = khoi(docx_doan, "//", "\\\\") if docx_doan is not None else []
+    if len(sc) == 1 and not s_files and khac:                    # rút gọn: 1 khối [[ ]] → file không tiền tố thuộc khối đó
+        s_files[1] = [x for x in khac if x.suffix.lower() in IMG | VID]
+    screen = [{"khoi": i + 1, "mo_dau": sc[i], "files": [str(x) for x in s_files.get(i + 1, [])]} for i in range(len(sc))]
+    for b in screen:
+        if not b["files"]:
+            loi.append(f"cảnh {so(n)}: khối [[ ]] thứ {b['khoi']} (\"{b['mo_dau']}…\") chưa có mẫu S{b['khoi']}… trong {D.name}")
+    for k in sorted(s_files):
+        if k > len(sc):
+            canh_bao.append(f"cảnh {so(n)}: có file S{k}… nhưng kịch bản cảnh này chỉ có {len(sc)} khối [[ ]] — bỏ qua")
+    for k in sorted(d_files):
+        if k > len(d2):
+            canh_bao.append(f"cảnh {so(n)}: có file D{k}… nhưng kịch bản cảnh này chỉ có {len(d2)} khối // \\\\ — bỏ qua")
+    hinh = [{"khoi": i + 1, "mo_dau": d2[i], "files": [str(x) for x in d_files.get(i + 1, [])]} for i in range(len(d2))]
+    nl = {"canh": so(n), "ten": D.name, "thu_muc": str(D), "video": str(chinh[0]) if len(chinh) == 1 else None,
+          "screen": screen, "hinh_2d": hinh}
+    return nl, loi, canh_bao
+
+
+def mau_man_hinh(nl, W):
+    """mẫu SCREEN của cảnh → <W>/mau_man_hinh/ bằng LIÊN KẾT CỨNG (không tốn chỗ), tên S<k>-… giữ thứ tự khối / thao tác,
+    để khung_mau.py + agent minh họa đọc 1 thư mục chỉ có mẫu (không lẫn video quay chính)."""
+    M = Path(W) / "mau_man_hinh"
+    if M.exists():
+        for x in M.iterdir():
+            x.unlink()
+    co = [f for b in nl["screen"] for f in b["files"]]
+    if not co:
+        return None
+    M.mkdir(parents=True, exist_ok=True)
+    for b in nl["screen"]:
+        for f in b["files"]:
+            f = Path(f)
+            ten = f.name if TIEN_TO.match(f.name) else f"S{b['khoi']}_{f.name}"
+            lien_ket(f, M / ten)
+    return M
+
+
+def lien_ket(src, dst):
+    """liên kết cứng (cùng ổ E:) — không tốn thêm chỗ; khác ổ thì chép."""
+    dst = Path(dst)
+    if dst.exists() or dst.is_symlink():
+        dst.unlink()
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.link(src, dst)
+    except OSError:
+        import shutil
+        shutil.copy2(src, dst)
+
+
+def tam(O):
+    """thư mục tạm RIÊNG cảnh (ASCII, ổ E:) — dọn không đụng cảnh khác đang chạy."""
+    import hashlib
+    O = Path(O).resolve()
+    return HE_THONG / "tam" / f"{hashlib.md5(str(O.parent.parent).encode('utf-8')).hexdigest()[:6]}_{O.name}"
+
+
+def tao(ten, ngay=None):
+    d = ngay or date.today()
+    y, w, _ = d.isocalendar()
+    T = ROOT / f"{y}-W{w:02d} {' '.join(ten.split())}"
+    for x in ("1_kich_ban", "2_nguyen_lieu"):
+        (T / x).mkdir(parents=True, exist_ok=True)
+    return T
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    if len(sys.argv) < 3 or sys.argv[1] not in ("tao", "quet"):
+        sys.exit(__doc__)
+    if sys.argv[1] == "tao":
+        ng = datetime.strptime(sys.argv[sys.argv.index("--ngay") + 1], "%Y-%m-%d").date() if "--ngay" in sys.argv else None
+        T = tao(sys.argv[2], ng)
+        print(T)
+        print("→ bỏ kich_ban.docx vào 1_kich_ban\\ (mỗi cảnh mở bằng dòng #01, #02…), mỗi cảnh 1 thư mục trong 2_nguyen_lieu\\")
+        return
+    T, n = Path(sys.argv[2]), int(sys.argv[3])
+    sys.path.insert(0, str(Path(__file__).parent))
+    import kich_ban
+    kb = kich_ban_docx(T)
+    dd = doan_canh(kich_ban.doc_doan(kb[0]), n) if len(kb) == 1 else None
+    nl, loi, cb = quet(T, n, dd)
+    print(json.dumps(nl, ensure_ascii=False, indent=1))
+    for x in loi:
+        print("!! " + x)
+    for x in cb:
+        print("?  " + x)
+    sys.exit(1 if loi else 0)
+
+
+if __name__ == "__main__":
+    main()
