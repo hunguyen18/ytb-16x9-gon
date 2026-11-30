@@ -52,7 +52,12 @@ def main():
     if len(sys.argv) < 4:
         sys.exit(__doc__)
     v, a, out = sys.argv[1:4]
+    # --khop-dau (01/12): clip QUAY MÀN HÌNH + voice quay song song (clip không có tiếng nói để đo) → không đo được thì
+    # ghép voice từ đầu clip (lệch 0) và in "?" để chủ kênh kiểm khi duyệt — không dừng cả lượt.
+    khop_dau = "--khop-dau" in sys.argv
     if not pcm(v, 0, 5).size:
+        if khop_dau:
+            return ghep(v, a, out, 0.0, "?  video không có tiếng → ghép voice từ đầu clip (lệch 0) — KIỂM khi duyệt")
         sys.exit("!! video không có tiếng — không đồng bộ được bằng tiếng (quay màn hình → agent edit dùng luồng quay màn hình)")
     dv, da = dai(v), dai(a)
     ta = min(60.0, da)
@@ -64,10 +69,17 @@ def main():
         d2, s2 = d1, s1
     print(f"lệch đầu {d1:+.3f}s (độ khớp {s1:.2f}) · lệch cuối {d2:+.3f}s (độ khớp {s2:.2f})")
     if min(s1, s2) < 0.3:
+        if khop_dau:
+            return ghep(v, a, out, 0.0, "?  độ khớp thấp (clip không có tiếng nói) → ghép voice từ đầu clip (lệch 0) — KIỂM khi duyệt")
         sys.exit("!! độ khớp thấp — voice có thể không phải của video này; HỎI chủ kênh")
     if abs(d2 - d1) > 0.04:
         print(f"!! đồng hồ máy ghi âm TRÔI {abs(d2 - d1) * 1000:.0f} ms trên cả bài — báo chủ kênh (chưa tự kéo giãn)")
-    d = d1
+    ghep(v, a, out, d1, "")
+
+
+def ghep(v, a, out, d, note):
+    if note:
+        print(note)
     af = f"adelay={int(round(d * 1000))}:all=1" if d > 0 else f"atrim=start={-d:.3f},asetpts=PTS-STARTPTS"
     r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", v, "-i", a, "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
                         "-af", f"{af},aresample=48000,apad", "-c:a", "pcm_s16le", "-shortest", "-strict", "unofficial", out])

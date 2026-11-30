@@ -63,8 +63,11 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
   const xf = useXf();
   const dur = durationFrames(id);
   const studio = getRemotionEnvironment().isStudio;
-  const kIn = faceIn(id) ? xf.kindIn ?? transIn(id) : undefined;
-  const kOut = faceOut(id) || xf.forceOut ? xf.kindOut ?? transOut(id) : undefined;
+  // 01/12: beat `slot: false` = đoạn KHÔNG có hình mặt (phần chỉ có voice của cảnh ghép nhiều phần) → minh họa toàn
+  // khung, không ô mặt, không chuyển cảnh thu mặt (nối thẳng).
+  const noMat = beat(id).slot === false;
+  const kIn = !noMat && faceIn(id) ? xf.kindIn ?? transIn(id) : undefined;
+  const kOut = !noMat && (faceOut(id) || xf.forceOut) ? xf.kindOut ?? transOut(id) : undefined;
   const tIn = kIn && f < TRANS ? f / TRANS : undefined;
   const tOut = kOut && f >= dur - TRANS ? (f - (dur - TRANS)) / TRANS : undefined;
   const contentOut = nextAnim(id) && !xf.forceOut ? interpolate(f, [dur - 10, dur], [1, 0], clamp) : 1;
@@ -98,7 +101,7 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
         </div>
        </AbsoluteFill>
       </AbsoluteFill>
-      <FaceLayer id={id} p={pFace} />
+      {!noMat && <FaceLayer id={id} p={pFace} />}
     </AbsoluteFill>
   );
   const mixT = tIn !== undefined && kIn !== "slot" ? { k: kIn!, t: tIn, dir: "in" as const }

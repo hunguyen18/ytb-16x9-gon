@@ -41,6 +41,10 @@ Thấy lỗi thật trong gói (VD sai chính tả sub) → KHÔNG tự sửa; g
    **CÓ KỊCH BẢN KÝ HIỆU (17/11, `_work\doan_kich_ban.json` — `anim.py prep` tự gióng)**: LOẠI ĐOẠN do chủ kênh quyết, bạn chỉ
    nghĩ Ý TƯỞNG HÌNH bên trong. Bảng ký hiệu: `SK/references/ky-hieu-kich-ban.md`.
    - `FACE` (không bọc) → beat `label: "FACE"` (mặt toàn khung, chỉ cắt; sub phủ sau). Luật hook ≤ 12 % KHÔNG áp dụng.
+   - **Cảnh ghép nhiều phần (01/12)**: `_work\nguyen_lieu.json` có `khong_mat` = các quãng NGUỒN (giây của
+     `nguon_ghep.mov`) chỉ có voice, không có hình mặt → quy sang giây bản cắt qua `segments.json` (`src_s/src_e` →
+     `out_s/out_e`); MỌI beat nằm trong quãng đó: `label: "ANIM"` + `"slot": false` (minh họa toàn khung, không ô mặt —
+     Stage tự ẩn). Không bao giờ để FACE ở quãng không mặt (hình đen).
    - `2D` → `ANIM` (`kieu` bỏ trống hoặc `"2D"`). Khối `// \\` thứ k của cảnh có ảnh gợi ý `D<k>…` (`_work\nguyen_lieu.json`
      → `hinh_2d`) → dựa theo ảnh đó (logo / sản phẩm thật thì đưa ảnh vào cảnh); không có thì tự nghĩ hình. `3D` → `ANIM`, `kieu: "3D"` (luật 3D hiện tại).
    - `SCREEN` → `ANIM`, `kieu: "SCREEN"`: mô phỏng thao tác trên màn hình Claude giống mẫu NHẤT có thể. Mẫu = ảnh chụp và / hoặc

@@ -107,14 +107,57 @@ def quet(T, n, docx_doan=None):
             chinh.append(f)
         else:
             khac.append(f)
+    # 01/12: ghi chú của chủ kênh trong thư mục cảnh (.txt / .md) → chuyển nguyên văn cho agent
+    ghi_chu = [{"file": x.name, "noi_dung": x.read_text(encoding="utf-8", errors="replace")[:4000]}
+               for x in khac if x.suffix.lower() in (".txt", ".md")]
+    khac = [x for x in khac if x.suffix.lower() not in (".txt", ".md")]
+    # 01/12: file tên bắt đầu bằng "#" = video quay CHÍNH của cảnh; các video/tiếng không tiền tố khác = nguyên liệu phụ
+    # (mẫu [[ ]] khi cảnh có 1 khối, hoặc clip chủ kênh dặn trong ghi chú)
+    thang = [x for x in chinh if x.name.startswith("#")]
+    phu = []
+    if thang and len(thang) < len(chinh):
+        phu = [x for x in chinh if x not in thang]
+        khac += phu
+        chinh = thang
+    # 01/12: `#N.k…` (k = số phần, có thể thêm chữ: "#9.3 voice.m4a") = các PHẦN NỐI TIẾP của cảnh theo k — ghép thành 1
+    # nguồn (ghep_phan.py). Cùng k có video + tiếng = cặp quay song song (dong_bo trước). Vai trò do lời ↔ ký hiệu quyết.
+    def so_phan(x):
+        m = re.match(r"^#?\s*\d+\.(\d+)", x.stem)
+        return int(m[1]) if m else None
+    phan_f = [x for x in chinh if so_phan(x) is not None]
+    if len({so_phan(x) for x in phan_f}) >= 2:
+        chinh = [x for x in chinh if x not in phan_f]
+        if chinh:
+            loi.append(f"cảnh {so(n)}: có phần đánh số ({', '.join(x.name for x in phan_f)}) lẫn file không số "
+                       f"({', '.join(x.name for x in chinh)}) — đánh số hết hoặc bỏ số hết")
+        nhom = {}
+        for x in phan_f:
+            nhom.setdefault(so_phan(x), []).append(x)
+        for k, g in nhom.items():
+            gv, ga = [x for x in g if x.suffix.lower() in VID], [x for x in g if x.suffix.lower() in AUD]
+            if len(gv) > 1 or len(ga) > 1:
+                loi.append(f"cảnh {so(n)} phần {k}: {len(g)} file ({', '.join(x.name for x in g)}) — mỗi phần tối đa 1 video + 1 voice")
+        vp = [x for x in phan_f if x.suffix.lower() in VID]
+        nl0 = {"canh": so(n), "ten": D.name, "thu_muc": str(D), "video": None, "voice": None,
+               "phan": [[str(x) for x in sorted(nhom[k], key=lambda y: y.suffix.lower() in AUD)] for k in sorted(nhom)]}
+        phan = phan_f
+        nl0.update(nhan_nguon(vp[0], False) if vp else {"loai": "V", "nguon": "chỉ có voice"})
+        nl0["nguon"] += f" · {len(nl0['phan'])} phần nối tiếp"
+        chinh = []
+    else:
+        nl0 = None
     # 30/11: 1 video + 1 file tiếng (voice thu riêng, quay song song) = 1 cặp hợp lệ; chỉ 1 file tiếng = chỉ có voice
     vids = [x for x in chinh if x.suffix.lower() in VID]
     auds = [x for x in chinh if x.suffix.lower() in AUD]
     voice = None
-    if len(vids) <= 1 and len(auds) == 1:
+    if nl0:
+        pass
+    elif len(vids) <= 1 and len(auds) == 1:
         voice = auds[0]
         chinh = vids or auds
-    if not chinh:
+    if nl0:
+        pass
+    elif not chinh:
         loi.append(f"cảnh {so(n)}: không thấy video quay chính (file video không có tiền tố S/D) trong {D}")
     elif len(auds) > 1:
         loi.append(f"cảnh {so(n)}: có {len(auds)} file tiếng ({', '.join(x.name for x in auds)}) — chỉ để 1 file voice / cảnh")
@@ -139,7 +182,11 @@ def quet(T, n, docx_doan=None):
             canh_bao.append(f"cảnh {so(n)}: có file D{k}… nhưng kịch bản cảnh này chỉ có {len(d2)} khối // \\\\ — bỏ qua")
     hinh = [{"khoi": i + 1, "mo_dau": d2[i], "files": [str(x) for x in d_files.get(i + 1, [])]} for i in range(len(d2))]
     nl = {"canh": so(n), "ten": D.name, "thu_muc": str(D), "video": str(chinh[0]) if len(chinh) == 1 else None,
-          "voice": str(voice) if voice and chinh and chinh[0] != voice else None, "screen": screen, "hinh_2d": hinh}
+          "voice": str(voice) if voice and chinh and chinh[0] != voice else None, "screen": screen, "hinh_2d": hinh,
+          "ghi_chu": ghi_chu, "phu": [str(x) for x in phu]}
+    if nl0:
+        nl0.update(screen=screen, hinh_2d=hinh, ghi_chu=ghi_chu, phu=[str(x) for x in phu])
+        return nl0, loi, canh_bao
     if nl["video"] and not loi:
         nl.update(nhan_nguon(Path(nl["video"]), bool(nl["voice"])))
     return nl, loi, canh_bao

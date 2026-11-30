@@ -250,6 +250,35 @@ def bat_dau():
             print("\n".join("!! " + x for x in loi_nl) + "\n→ HỎI chủ kênh (gộp 1 câu): bổ sung / đổi tên file trong "
                   f"{T / '2_nguyen_lieu'} rồi chạy lại (hoặc thêm --bo-qua-thieu nếu cố ý thiếu)")
             sys.exit(1)
+        if nl and nl.get("phan"):                 # 01/12: các phần #N.1, #N.2… nối tiếp → 1 nguồn (ghep_phan.py)
+            Wg = T / "_may" / nl["canh"] / "_work"
+            Wg.mkdir(parents=True, exist_ok=True)
+            ng = Wg / "nguon_ghep.mov"
+            if not ng.exists():
+                print(f"nối {len(nl['phan'])} phần → {ng} …", flush=True)
+                files = []
+                for k, g in enumerate(nl["phan"], 1):   # cùng số phần có video + voice → đồng bộ trước (dong_bo.py)
+                    if len(g) == 2:
+                        pk = Wg / f"phan_{k}_dong_bo.mov"
+                        r = subprocess.run([PY, S / "dong_bo.py", g[0], g[1], pk, "--khop-dau"], capture_output=True, text=True,
+                                           encoding="utf-8", errors="replace")
+                        print(f"  phần {k}: " + " ".join(x for x in r.stdout.splitlines() if x.startswith(("lệch", "!!", "?", "ĐỒNG"))))
+                        if r.returncode or not pk.exists():
+                            print(f"!! phần {k}: voice {Path(g[1]).name} không khớp video {Path(g[0]).name} → HỎI chủ kênh")
+                            sys.exit(1)
+                        files.append(str(pk))
+                    else:
+                        files.append(g[0])
+                r = subprocess.run([PY, S / "ghep_phan.py", ng, *files], capture_output=True, text=True,
+                                   encoding="utf-8", errors="replace")
+                kq = [x for x in r.stdout.splitlines() if x.startswith("{")]
+                if r.returncode or not kq:
+                    print("!! nối phần lỗi:\n" + (r.stdout + r.stderr)[-600:]); sys.exit(1)
+                nl["khong_mat"] = json.loads(kq[-1])["khong_mat"]
+                (Wg / "ghep_phan.json").write_text(kq[-1], encoding="utf-8")
+            else:
+                nl["khong_mat"] = json.loads((Wg / "ghep_phan.json").read_text(encoding="utf-8"))["khong_mat"]
+            nl["video"] = str(ng)
         if not nl or not nl.get("video"):
             tu_choi("không xác định được video quay chính của cảnh")
         V = Path(nl["video"])
@@ -368,6 +397,7 @@ def bat_dau():
         f"Loại nguồn: {loai}" + {"A": lat_dong, "V": " (chỉ có voice — chi_voice.txt)", "B": "", "C": ""}[loai],
         f"Voice thu riêng: {st['voice'] or 'không'} · Tên riêng: {st['ten_rieng'] or 'không'} · Yêu cầu riêng: {st['yeu_cau'] or 'không'}",
         f"Kịch bản: {W / 'kich_ban.txt'}" if kb else "Kịch bản: không",
+        *([f"GHI CHÚ của chủ kênh ({x['file']}, nguyên văn): {x['noi_dung'].strip()}" for x in (nl or {}).get("ghi_chu", [])]),
         "Sub: bạn KHÔNG làm sub / hook / hiệu ứng — chang_b.py tự dựng words_final + <tên>_sub.srt",
         f"Nhận giọng nguồn: {'đã có ' + str(W / 'src_words.json') + ' (KHÔNG chạy lại transcribe)' if (W / 'src_words.json').exists() else 'chưa — tự chạy'}",
         ("Thư mục CỐ ĐỊNH (thư mục tuần) — KHÔNG đổi tên, KHÔNG chạy thu_muc.py doi. " if T else "")
