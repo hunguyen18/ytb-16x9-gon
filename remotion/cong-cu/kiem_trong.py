@@ -23,7 +23,7 @@ FPS = 30
 W, H = 480, 270
 STEP = 3                  # 10 khung/giây
 EMPTY_S, TITLE_S = 1.5, 3.0
-EDGE = 15                 # frame chuyển cảnh ở mỗi mép đoạn (timing.ts TRANS)
+EDGE = 24                 # frame chuyển cảnh ở mỗi mép đoạn (timing.ts TRANS)
 
 
 def frames(clip):

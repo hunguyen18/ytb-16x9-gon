@@ -24,7 +24,7 @@ type Word = { w: string; s: number; e: number };
 
 export const FPS = 30;
 /** frame chuyển cảnh mặt toàn khung ↔ ô mặt (khớp TRANS trong tools/assemble/assemble.py) */
-export const TRANS = 15;
+export const TRANS = 24;   // 30/11 chủ kênh chốt kiểu B: 0,8 s (trước 15 = 0,5 s)
 /** Hình bắt đầu hiện SỚM hơn chữ một chút (4 frame ≈ 0,13s) → lúc nghe chữ thì hình đã đang hiện, không bị trễ sau tiếng. */
 export const LEAD = 4;
 export const BEATS = beats as Beat[];
@@ -58,8 +58,11 @@ const joints = () => {
   return out;
 };
 const rot = (id: string, side: "in" | "out") => ROTATION[Math.max(0, joints().findIndex((j) => j.id === id && j.side === side)) % ROTATION.length];
-export const transIn = (id: string): TransKind => beat(id).trans_in ?? rot(id, "in");
-export const transOut = (id: string): TransKind => beat(id).trans_out ?? rot(id, "out");
+// 30/11 (chủ kênh chốt kiểu B): MỌI mối FACE ↔ ANIM dùng "slot" — mặt thu vào ô + minh họa phóng to từ ô, cùng nhịp.
+// trans_in / trans_out trong beats.json bị bỏ qua; ROTATION / rot giữ lại chỉ để tra cứu.
+void rot;
+export const transIn = (_id: string): TransKind => "slot";
+export const transOut = (_id: string): TransKind => "slot";
 
 /** Frame (tính từ đầu đoạn) để hình bắt đầu hiện cho cụm `phrase` (lần thứ `nth`): LEAD frame trước lúc nói. Không thấy → ném lỗi. */
 export const at = (id: string, phrase: string, nth = 1): number => {

@@ -6,7 +6,7 @@
 > ~2:12). `slot.json` mới: x 36, y 728, w 312, h 320, radius 24 (ước lượng từ ảnh chụp — chỉnh nếu nháp lệch). Vùng dành
 > riêng: `FACE_ZONE` x 0–380, y ≥ 700 (`tokens.ts`); nội dung x 80–1840, y ≤ 860. Phần dưới đây là số đo CŨ (mép phải).
 
-Khi chiếu ANIM, video mặt user thu nhỏ, cắt thành khung vuông, đặt sát mép phải (như video mẫu của Nick Saraev). Remotion tự đặt mặt vào ô trong clip ANIM (`Stage` + `face_crop.json`, 5 kiểu chuyển cảnh FACE ↔ ANIM — `assemble.md`); nội dung chừa cột ô mặt, không bị hình hay chữ đè.
+Khi chiếu ANIM, video mặt user thu nhỏ, cắt thành khung vuông, đặt sát mép phải (như video mẫu của Nick Saraev). Remotion tự đặt mặt vào ô trong clip ANIM (`Stage` + `face_crop.json`, chuyển cảnh kiểu B: mặt thu vào ô + minh họa phóng to từ ô, 0,8 s — `assemble.md`); nội dung chừa cột ô mặt, không bị hình hay chữ đè.
 
 ## Hình học — ĐO từ video mẫu
 

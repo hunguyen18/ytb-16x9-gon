@@ -159,7 +159,7 @@ if (process.argv.includes("--kiem-de")) {
 
 // ───────────── NHÁP ĐIỂM 1080p ─────────────
 if (NHAP) {
-  const TRANS = 15;
+  const TRANS = 24;
   const idx = (id) => ALL.findIndex((b) => b.id === id);
   const parts = [], rows = [];
   let cur = 0, miss = 0;

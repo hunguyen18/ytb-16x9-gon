@@ -25,7 +25,7 @@ import numpy as np
 
 FILES = ["cut_16x9_enh.mp4", "words_final.json", "segments.json", "cut.json", "face.mp4", "face_crop.json", "slot.json"]
 FPS = 30
-TRANS = 15
+TRANS = 24   # = timing.ts TRANS (kiểu B, 0,8 s)
 
 
 def sha(f):

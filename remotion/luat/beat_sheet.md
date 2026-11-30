@@ -20,7 +20,8 @@ Claude đề xuất, user duyệt. Không code đoạn nào trước khi user du
 - Mép giữa 2 đoạn ANIM đặt ngay trước tiếng câu sau (~0,1s) để nội dung đoạn trước mờ đi trong chỗ ngừng.
 - **Đuôi đoạn ANIM trước FACE**: cụm neo cuối nói sát hết đoạn thì hình vừa hiện đã bị mặt phóng to che. Dời mép sau lấn sang đoạn FACE ~0,5s (sửa `end_cut`/`start_cut` rồi chạy lại `frames.py`) để nội dung kịp hiện ≥ ~1s.
 - **Không giảm tốc giọng** (user chốt 02/11: khó tự nhiên). Đoạn nói nhanh → **animation đơn giản, ít cầu kỳ**: ít nhịp; 2 nhịp cách nhau ≥ 15 frame (0,5s); nhịp cuối còn ≥ 24 frame để thấy trước khi nội dung mờ / mặt phóng to; 2 cụm nói liền nhau (vd "xem lại chỉnh sửa", "bật hoặc tắt") gộp thành 1 nhịp, không nháy qua lại. Câu ngắn nói nhanh → hình hiện ngay đầu đoạn, chỉ 1 nhịp đổi. `verify.ts` báo lỗi khi vi phạm.
-- **Kiểu chuyển cảnh FACE ↔ ANIM** (user duyệt 03/11; chỉ ở mối mặt toàn khung ↔ ANIM, không dùng giữa 2 đoạn ANIM): đoạn ANIM ghi `trans_in` (FACE → đoạn này) / `trans_out` (đoạn này → FACE) + `trans_reason`, **đan xen cho đa dạng**:
+- **[30/11] Chuyển cảnh FACE ↔ ANIM LUÔN là kiểu B** (mặt thu vào ô + minh họa phóng to từ ô, 0,8 s; khuôn tự làm) — KHÔNG ghi `trans_in` / `trans_out` / `trans_focus`; mục dưới chỉ còn để tra cứu.
+- (cũ) **Kiểu chuyển cảnh FACE ↔ ANIM** (user duyệt 03/11; chỉ ở mối mặt toàn khung ↔ ANIM, không dùng giữa 2 đoạn ANIM): đoạn ANIM ghi `trans_in` (FACE → đoạn này) / `trans_out` (đoạn này → FACE) + `trans_reason`, **đan xen cho đa dạng**:
   - `sweep` khi mở phần / chương mới;
   - `zoom` khi lời đi sâu vào một chi tiết — ghi `trans_focus` [x, y] = chi tiết đó trên màn ANIM;
   - `slot` / `blur` làm mặc định;

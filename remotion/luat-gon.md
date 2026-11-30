@@ -67,8 +67,10 @@ gốc khi khác nhau: cột "Ở ytb-16x9" trong `README.md § Ghi đè`.
 - Hình đi trước chữ 4 frame (`LEAD`). 2 nhịp cách ≥ 15 frame; nhịp cuối còn ≥ 24 frame trước khi mờ / mặt phóng to; cụm nói
   liền gộp 1 nhịp. Nói nhanh → hình ĐƠN GIẢN hơn, không giảm tốc giọng.
 - Đuôi ANIM trước FACE: cụm cuối sát hết đoạn → dời mép lấn ~0,5 s (sửa end_cut/start_cut, chạy lại `frames.py`).
-- Chuyển cảnh FACE ↔ ANIM (chỉ mối mặt toàn khung): `slot`/`blur` mặc định, `sweep` mở phần mới, `zoom` + `trans_focus` khi
-  đi sâu chi tiết, `grid` ≤ 1–2 lần/video, 2 mối liền không trùng kiểu. ANIM → ANIM: không dùng 5 kiểu, nội dung mờ 10 frame cuối.
+- Chuyển cảnh FACE ↔ ANIM (chủ kênh chốt 30/11, KIỂU B — mọi mối): mặt thu nhỏ vào ô góc dưới phải và CÙNG LÚC minh họa
+  phóng to từ ô ra toàn khung (ngược lại khi về mặt toàn khung), 24 frame = 0,8 s, nhịp in-out bậc 4. Khuôn tự làm (`Stage`
+  + `timing.transIn/Out` luôn "slot") — KHÔNG ghi `trans_in` / `trans_out` / `trans_focus` (bị bỏ qua). ANIM → ANIM: nội dung
+  mờ 10 frame cuối, mặt giữ trong ô.
 
 ## 8. NEWS / bài báo / kênh [README § NEWS; TC-18]
 - Chỉ chèn khi bài CHỨNG MINH đúng điều đang nói (sự kiện, con số, phát ngôn); không cho quan điểm cá nhân.

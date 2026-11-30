@@ -8,8 +8,9 @@ Công cụ: `tools/assemble/assemble.py` (`crop` + `build`). Đã chạy trên v
 
 - **`face.mp4` là trục thời gian**: chạy liên tục làm nền, tiếng copy nguyên. Đoạn FACE = chính `face.mp4`.
 - **Clip ANIM tự chứa mặt user**: Remotion đặt `face.mp4` (đúng frame của đoạn, `trimBefore = f0`) vào lớp mặt, cắt khung đầu + vai (`face_crop.json`) nằm trong ô slot (`face_slot.md`). Bước build chỉ đặt clip vào đúng frame.
-- **Chuyển cảnh FACE ↔ ANIM mượt** (user góp ý 02/11: cắt thẳng quá đột ngột): dài `TRANS` = 15 frame (0,5s) ở đầu đoạn ANIM (vào) / cuối đoạn ANIM trước FACE (ra). Frame đầu chuyển vào / frame cuối chuyển ra trùng hệt `face.mp4` → không có cú cắt.
-- **5 kiểu, dùng đan xen** (user duyệt 03/11; `components/Transition.tsx` + `Stage.tsx`): `slot` mặt thu vào ô, nội dung mở ra từ ô mặt · `blur` mờ nhòe + phóng nhẹ · `zoom` zoom xuyên quanh `trans_focus` [x, y] của cảnh ANIM (chiều vào = cảnh lùi ra từ điểm đó, không zoom vào mặt) · `sweep` vệt sáng quét ngang · `grid` lưới ô vuông che rồi mở. Kiểu chọn ở beat sheet (`beat_sheet.md`); không ghi → `timing.transIn/transOut` xoay vòng. Xem thử: Composition `XfDemo` (`021126_video-test-3-v4`).
+- **Chuyển cảnh FACE ↔ ANIM mượt** (user góp ý 02/11: cắt thẳng quá đột ngột): dài `TRANS` = 24 frame (0,8s — chủ kênh chốt kiểu B 30/11) ở đầu đoạn ANIM (vào) / cuối đoạn ANIM trước FACE (ra). Frame đầu chuyển vào / frame cuối chuyển ra trùng hệt `face.mp4` → không có cú cắt.
+- **[30/11 THAY THẾ dòng này] chỉ dùng KIỂU B = `slot`**: mặt thu vào ô + minh họa phóng to từ ô, cùng nhịp; 4 kiểu còn lại không dùng.
+- (cũ) **5 kiểu, dùng đan xen** (user duyệt 03/11; `components/Transition.tsx` + `Stage.tsx`): `slot` mặt thu vào ô, nội dung mở ra từ ô mặt · `blur` mờ nhòe + phóng nhẹ · `zoom` zoom xuyên quanh `trans_focus` [x, y] của cảnh ANIM (chiều vào = cảnh lùi ra từ điểm đó, không zoom vào mặt) · `sweep` vệt sáng quét ngang · `grid` lưới ô vuông che rồi mở. Kiểu chọn ở beat sheet (`beat_sheet.md`); không ghi → `timing.transIn/transOut` xoay vòng. Xem thử: Composition `XfDemo` (`021126_video-test-3-v4`).
 - ANIM → ANIM: **không dùng 5 kiểu trên** (user chốt 03/11) — mặt đứng yên trong ô, nội dung đoạn trước mờ dần 10 frame cuối.
 
 ## Frame là đơn vị duy nhất (bài học lỗi nháy 02/11)

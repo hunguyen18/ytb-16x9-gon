@@ -12,7 +12,8 @@ const DOTS = Array.from({ length: 42 }, (_, i) => ({
   x: random(`x${i}`) * W, y: random(`y${i}`) * H, r: 1 + random(`r${i}`) * 1.6,
   sp: 0.08 + random(`s${i}`) * 0.18, a: 0.05 + random(`a${i}`) * 0.12,
 }));
-const ease = Easing.inOut(Easing.cubic);
+// 30/11 kiểu B (chủ kênh chốt): nhịp in-out bậc 4 cho chuyển cảnh mặt ↔ ô — vào / ra êm hơn bậc 3
+const easeB = Easing.inOut(Easing.poly(4));
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
@@ -44,7 +45,9 @@ const FaceLayer: React.FC<{ id: string; p: number }> = ({ id, p }) => {
   const s = bw / cw;
   return (
     <div data-de="mat" style={{ position: "absolute", left: bx, top: by, width: bw, height: bh, overflow: "hidden",
-      borderRadius: slot.radius * p, boxShadow: p > 0.98 ? `0 0 0 2px ${C.line}` : "none", background: "#000", ...hienSt }}>
+      borderRadius: slot.radius * p,
+      // kiểu B: viền ô hiện dần ở 40 % cuối (không bật đột ngột)
+      boxShadow: p > 0.6 ? `0 0 0 2px color-mix(in srgb, ${C.line} ${Math.round(Math.min(1, (p - 0.6) / 0.4) * 100)}%, transparent)` : "none", background: "#000", ...hienSt }}>
       <OffthreadVideo src={staticFile("face.mp4")} trimBefore={beat(id).f0} muted
         style={{ position: "absolute", width: W * s, height: H * s, left: -(ccx - cw / 2) * s, top: -(ccy - ch / 2) * s, maxWidth: "none" }} />
     </div>
@@ -66,17 +69,21 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
   const tOut = kOut && f >= dur - TRANS ? (f - (dur - TRANS)) / TRANS : undefined;
   const contentOut = nextAnim(id) && !xf.forceOut ? interpolate(f, [dur - 10, dur], [1, 0], clamp) : 1;
 
-  // kiểu "slot": mặt thu nhỏ vào ô (khung + vùng nguồn + bo góc cùng nội suy), nội dung mở ra từ đúng ô mặt
+  // kiểu "slot" = KIỂU B (30/11): mặt thu nhỏ vào ô (khung + vùng nguồn + bo góc cùng nội suy) và CÙNG NHỊP minh họa phóng to
+  // từ đúng ô mặt ra toàn khung (scale 0,3 → 1 quanh tâm ô, trong khung mở rộng từ ô). Ngược lại khi về mặt toàn khung.
   const slotT = tIn !== undefined && kIn === "slot" ? tIn : tOut !== undefined && kOut === "slot" ? 1 - tOut : undefined;
-  const pFace = slotT === undefined ? 1 : ease(slotT);
+  const pFace = slotT === undefined ? 1 : easeB(slotT);
   const r = 1 - pFace;
   const mask = slotT === undefined ? undefined
     : `inset(${slot.y * r}px ${(W - slot.x - slot.w) * r}px ${(H - slot.y - slot.h) * r}px ${slot.x * r}px round ${slot.radius + 40 * pFace * r}px)`;
-  const contentIn = slotT === undefined ? 1 : interpolate(slotT, [0.25, 0.9], [0, 1], clamp);
+  const contentIn = slotT === undefined ? 1 : interpolate(slotT, [0, 0.35], [0, 1], clamp);
+  const zoom = slotT === undefined ? 1 : lerp(0.3, 1, pFace);
+  const zoomOrigin = `${slot.x + slot.w / 2}px ${slot.y + slot.h / 2}px`;
 
   const anim = (
     <AbsoluteFill style={{ background: BG, fontFamily: F.sans, color: C.text }}>
       <AbsoluteFill style={{ clipPath: mask }}>
+       <AbsoluteFill style={{ transform: zoom === 1 ? undefined : `scale(${zoom})`, transformOrigin: zoomOrigin }}>
         {!plain && <svg data-kiem-bo="" width={W} height={H} style={{ position: "absolute", inset: 0 }}>
           {DOTS.map((d, i) => (
             <circle key={i} cx={d.x} cy={(d.y - f * d.sp + H) % H} r={d.r} fill={`rgba(255,255,255,${d.a})`} />
@@ -89,6 +96,7 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
           <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0",
             transform: KHUNG_AN_TOAN.s === 1 ? undefined : `scale(${KHUNG_AN_TOAN.s})` }}>{children}</div>
         </div>
+       </AbsoluteFill>
       </AbsoluteFill>
       <FaceLayer id={id} p={pFace} />
     </AbsoluteFill>

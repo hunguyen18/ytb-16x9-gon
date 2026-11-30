@@ -34,7 +34,7 @@ FPS = 30
 FACE_STEP = 0.5          # giây giữa 2 lần dò mặt
 CROP_SCALE = 2.0         # bề rộng khung cắt = 2 × bề rộng mặt (đầu + vai, giống ô mặt video mẫu)
 EYE_Y = 0.42             # tâm mặt nằm ở 42% chiều cao khung cắt (chừa vai bên dưới)
-TRANS = 15               # frame chuyển cảnh mặt toàn khung ↔ ô mặt (khớp src/lib/timing.ts TRANS)
+TRANS = 24               # frame chuyển cảnh mặt toàn khung ↔ ô mặt (khớp src/lib/timing.ts TRANS)
 
 
 def probe(video):
