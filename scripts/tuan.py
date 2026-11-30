@@ -195,7 +195,7 @@ def tu_kich_ban(src, ten=None, ngay=None):
     doan = kich_ban.doc_doan(src)
     canh, loi = [], []
     for p in doan:
-        m = re.match(r"^\s*#\s*(\d{1,3})\b[\s\-–:.]*(.*)$", p)
+        m = re.match(r"^\s*#\s*(\d{1,3})\b[\s\-–:.,;]*(.*)$", p)
         if m:
             canh.append((int(m[1]), " ".join(m[2].split())))
     if not canh:
