@@ -13,7 +13,10 @@ r"""tuan — THƯ MỤC LÀM VIỆC THEO TUẦN của skill ytb-16x9-gon (chủ 
     _may\<NN>\      thư mục làm việc của máy cho cảnh NN (= <O>; bên trong có _work\) — dọn file lớn sau khi giao
   E:\YTB\_he_thong\  tam\ (file tạm theo cảnh) · dem\ (đệm nhận giọng, hạn mức) · kho_giao_dien\anh_mau\
 
-    python tuan.py tao "<tên video>" [--ngay YYYY-MM-DD]   # tạo E:\YTB\<năm>-W<tuần> <tên>\ + 1_kich_ban + 2_nguyen_lieu
+    python tuan.py tu_kich_ban "<kịch bản.docx>" [--ten "<tên video>"] [--ngay YYYY-MM-DD]
+                                  # CÁCH CHÍNH: đọc các dòng #NN → tạo thư mục tuần + 1 thư mục / cảnh, CHUYỂN kịch bản vào
+                                  # 1_kich_ban, in danh sách cần bỏ vào từng cảnh (chạy lại khi kịch bản sửa: chỉ thêm cảnh mới)
+    python tuan.py tao "<tên video>" [--ngay YYYY-MM-DD]   # chỉ tạo khung E:\YTB\<năm>-W<tuần> <tên>\
     python tuan.py quet "<thư mục tuần>" <NN>              # in nguyên liệu cảnh NN + lỗi (không ghi gì)
 """
 import json
@@ -178,10 +181,80 @@ def tao(ten, ngay=None):
     return T
 
 
+CAM = r'[<>:"/\\|?*]'
+
+
+def tu_kich_ban(src, ten=None, ngay=None):
+    """30/11 (chủ kênh: "tôi upload kịch bản, bạn tạo thư mục"): đọc các dòng #NN trong kịch bản → tạo thư mục tuần +
+    2_nguyen_lieu\\NN <tên cảnh>\\ cho từng cảnh, CHUYỂN (không chép) kịch bản vào 1_kich_ban\\. Chạy lại khi kịch bản sửa:
+    cảnh đã có thư mục (theo số) giữ nguyên, chỉ tạo cảnh mới. → (T, [dòng báo cáo], [lỗi])"""
+    import shutil
+    sys.path.insert(0, str(Path(__file__).parent))
+    import kich_ban
+    src = Path(src)
+    doan = kich_ban.doc_doan(src)
+    canh, loi = [], []
+    for p in doan:
+        m = re.match(r"^\s*#\s*(\d{1,3})\b[\s\-–:.]*(.*)$", p)
+        if m:
+            canh.append((int(m[1]), " ".join(m[2].split())))
+    if not canh:
+        return None, [], ["kịch bản chưa có dòng chia cảnh nào — mỗi cảnh mở bằng 1 dòng riêng #01, #02 … (có thể thêm tên: "
+                          "#02 Skill là gì)"]
+    so_ = [n for n, _ in canh]
+    trung = sorted({n for n in so_ if so_.count(n) > 1})
+    if trung:
+        return None, [], [f"kịch bản có số cảnh lặp: {', '.join(f'#{n:02d}' for n in trung)}"]
+    ten = ten or re.sub(r"(?i)^kich[ _-]*ban[ _-]*", "", src.stem).replace("_", " ").strip() or src.stem
+    ten = re.sub(CAM, "", ten).strip()
+    T = tao(ten, ngay)
+    K = T / "1_kich_ban"
+    dich = K / src.name
+    if src.resolve() != dich.resolve():
+        cu = [x for x in K.glob("*.docx") if x.name != src.name and not x.name.startswith("~$")]
+        for x in cu:                                       # bản kịch bản cũ → 1_kich_ban\_cu\ (máy chỉ đọc 1 file ở ngoài)
+            (K / "_cu").mkdir(exist_ok=True)
+            shutil.move(str(x), str(K / "_cu" / x.name))
+        if dich.exists():
+            dich.unlink()
+        shutil.move(str(src), str(dich))
+    bao = [f"Thư mục tuần: {T}", f"Kịch bản: {dich}"]
+    for n, tieu_de in canh:
+        da = thu_muc_canh(T, n)
+        if da:
+            D = da[0]
+        else:
+            tdd = re.sub(CAM, "", tieu_de).strip()[:40].strip()
+            D = T / "2_nguyen_lieu" / (f"{so(n)} {tdd}" if tdd else so(n))
+            D.mkdir(parents=True, exist_ok=True)
+        dd = doan_canh(doan, n)
+        sc, d2 = khoi(dd, "[[", "]]"), khoi(dd, "//", "\\\\")
+        can = ["video quay"]
+        if len(sc) == 1:
+            can.append(f"mẫu màn hình cho [[ {sc[0]}… ]] (ảnh / clip, không cần tiền tố)")
+        elif sc:
+            can += [f"S{i + 1}… cho [[ {x}… ]]" for i, x in enumerate(sc)]
+        if d2:
+            can += [f"D{i + 1}… (tùy chọn) cho // {x}… \\\\" for i, x in enumerate(d2)]
+        bao.append(f"  {D.name}\\  ← " + " · ".join(can))
+    thua = [d.name for d in (T / "2_nguyen_lieu").iterdir() if d.is_dir()
+            and not any(re.match(rf"^0*{n}(?!\d)", d.name) for n in so_)]
+    if thua:
+        bao.append("?  thư mục cảnh không còn trong kịch bản (để nguyên, máy bỏ qua): " + ", ".join(thua))
+    return T, bao, loi
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    if len(sys.argv) < 3 or sys.argv[1] not in ("tao", "quet"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("tao", "quet", "tu_kich_ban"):
         sys.exit(__doc__)
+    if sys.argv[1] == "tu_kich_ban":
+        ng = datetime.strptime(sys.argv[sys.argv.index("--ngay") + 1], "%Y-%m-%d").date() if "--ngay" in sys.argv else None
+        T, bao, loi = tu_kich_ban(sys.argv[2], sys.argv[sys.argv.index("--ten") + 1] if "--ten" in sys.argv else None, ng)
+        for x in loi:
+            print("!! " + x)
+        print("\n".join(bao))
+        sys.exit(1 if loi else 0)
     if sys.argv[1] == "tao":
         ng = datetime.strptime(sys.argv[sys.argv.index("--ngay") + 1], "%Y-%m-%d").date() if "--ngay" in sys.argv else None
         T = tao(sys.argv[2], ng)

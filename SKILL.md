@@ -26,7 +26,7 @@ Tiêu chí cổng 2: bảng TIÊU CHÍ trong `kinh-nghiem/nhat-ky.md` (dòng C�
 
 ## THƯ MỤC TUẦN (chủ kênh chốt 30/11) — mỗi tuần 1 video, nhiều cảnh, KHÔNG ghép các cảnh
 ```
-E:\YTB\<năm>-W<tuần> <tên video>\        (tạo: python $S/tuan.py tao "<tên video>")
+E:\YTB\<năm>-W<tuần> <tên video>\        (máy tạo từ kịch bản — xem "Chủ kênh gửi kịch bản" dưới)
   1_kich_ban\     kich_ban.docx — 1 file; mỗi cảnh mở bằng 1 dòng riêng #01, #02… (hoặc "#02 Tên cảnh")
   2_nguyen_lieu\  "02 Skill la gi\" … — mỗi cảnh 1 thư mục, tên BẮT ĐẦU bằng số cảnh:
                     video quay chính = file video KHÔNG tiền tố (giữ tên iPhone) · S<k>[-<bước>]_… = mẫu khối [[ ]] thứ k
@@ -36,6 +36,11 @@ E:\YTB\<năm>-W<tuần> <tên video>\        (tạo: python $S/tuan.py tao "<tê
   _may\<NN>\      = <O> của cảnh (bên trong _work\). Chủ kênh chốt xong → hỏi rồi `dieu_phoi.py don_canh "<O>"` (xóa file ≥ 5 MB)
 E:\YTB\_he_thong\  tam\ · dem\ (đệm nhận giọng, hạn mức) · kho_giao_dien\anh_mau\
 ```
+**Chủ kênh gửi kịch bản (file .docx đính kèm / đường dẫn) → máy TẠO THƯ MỤC, chủ kênh không tự tạo** (30/11):
+`python $S/tuan.py tu_kich_ban "<kịch bản.docx>" [--ten "<tên video>"]` (không --ten → lấy tên file, bỏ chữ "kịch bản") → tạo
+thư mục tuần + `2_nguyen_lieu\NN <tên cảnh>\` theo từng dòng `#NN`, CHUYỂN kịch bản vào `1_kich_ban\` (bản cũ → `_cu\`) → gửi
+chủ kênh NGUYÊN danh sách nó in (mỗi cảnh cần bỏ gì: video quay, S1…/S2… cho từng `[[ ]]`, D1… tùy chọn). Kịch bản sửa → chạy
+lại: cảnh đã có giữ nguyên, chỉ thêm cảnh mới. `!!` chưa có dòng `#NN` → nhắc chủ kênh thêm.
 `bat_dau --tuan … --canh NN` tự đối chiếu kịch bản ↔ thư mục cảnh: thiếu thư mục / video quay / mẫu S<k> → `!!` → HỎI chủ kênh
 1 lần (không chạy nửa chừng). Dữ liệu cũ ở `E:\Claude YTB\` để nguyên; `--video <file>` vẫn chạy kiểu cũ.
 
