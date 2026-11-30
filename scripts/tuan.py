@@ -127,9 +127,10 @@ def quet(T, n, docx_doan=None):
     if len(sc) == 1 and not s_files and khac:                    # rút gọn: 1 khối [[ ]] → file không tiền tố thuộc khối đó
         s_files[1] = [x for x in khac if x.suffix.lower() in IMG | VID]
     screen = [{"khoi": i + 1, "mo_dau": sc[i], "files": [str(x) for x in s_files.get(i + 1, [])]} for i in range(len(sc))]
-    for b in screen:
+    for b in screen:                            # 01/12: không có mẫu riêng → dùng KHO (ảnh mẫu + màn hình code đã dựng), chỉ nhắc
         if not b["files"]:
-            loi.append(f"cảnh {so(n)}: khối [[ ]] thứ {b['khoi']} (\"{b['mo_dau']}…\") chưa có mẫu S{b['khoi']}… trong {D.name}")
+            canh_bao.append(f"cảnh {so(n)}: khối [[ ]] thứ {b['khoi']} (\"{b['mo_dau']}…\") không có mẫu riêng → dùng kho "
+                            f"{HE_THONG / 'kho_giao_dien' / 'anh_mau'} + DANH_MUC.md; thiếu màn hình nào agent minh họa báo")
     for k in sorted(s_files):
         if k > len(sc):
             canh_bao.append(f"cảnh {so(n)}: có file S{k}… nhưng kịch bản cảnh này chỉ có {len(sc)} khối [[ ]] — bỏ qua")
@@ -198,8 +199,9 @@ def mau_man_hinh(nl, W):
         for x in M.iterdir():
             x.unlink()
     co = [f for b in nl["screen"] for f in b["files"]]
-    if not co:
-        return None
+    if not co:                                  # 01/12: không mẫu riêng → trỏ thẳng kho ảnh mẫu chung (không chép)
+        k = HE_THONG / "kho_giao_dien" / "anh_mau"
+        return k if k.is_dir() and any(k.iterdir()) else None
     M.mkdir(parents=True, exist_ok=True)
     for b in nl["screen"]:
         for f in b["files"]:
