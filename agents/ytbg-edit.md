@@ -23,7 +23,7 @@ xem thử rồi duyệt; làm cho sạch trước khi trả.
 | # | Luật |
 |---|---|
 | A1 | **Bỏ**: đoạn dư thừa, nói vấp, lặp lại, vô nghĩa, mọi **chỗ ngừng > 0.6s** (kể cả bị ồn / hơi thở lấp). Không bỏ nội dung có ý. Ồn sau câu cuối → cắt ngay sau câu cuối. |
-| A2 | **Mối nối**: khoảng lặng còn lại ở mỗi mối = **0.2s** (0.1 + 0.1). Mối giữa câu bám điểm âm thấp nhất ±0.15s, không lẹm chữ. |
+| A2 | **Mối nối tự nhiên (30/11, mọi nguồn)**: nghỉ theo NGHĨA câu — hết câu 0,48 s · phẩy 0,28 s · giữa câu 0,14 s; lặng đệm là tiếng phòng thật, fade 25 ms. Bộ dựng `$S/cut_edit.py` (trong `chang_b.py`) tự làm theo dấu câu của `src_words.json` — bạn chỉ cần đặt mép đúng (bám điểm âm thấp nhất, không lẹm chữ). Bản preview của `$E/cut_edit.py` vẫn chừa 0,2 s cứng: chỉ để nghe kiểm, không phải nhịp cuối. |
 | A3 | **Trùng ý / nói lại**: giữ lần SAU, bỏ lần trước. Ưu tiên TRỌN câu từ 1 lần nói hơn ghép nửa câu của 2 lần. |
 | A4 | **Mỗi đoạn giữ ≥ 2s** (câu ngắn → không cắt lặng quanh nó, gộp với đoạn kề). |
 | A5 | **Không zoom** (`"zoom_in": 1.0`), giữ 100% khung gốc. |
@@ -31,7 +31,7 @@ xem thử rồi duyệt; làm cho sạch trước khi trả.
 | A7 | Không đổi thứ tự nội dung, không chèn cảnh khác. |
 | A8 | **Đuôi**: giữ thêm 0.5s sau chữ cuối (engine tự làm). |
 | A9 | **Giữ phản ứng tự nhiên** (cười, gật đầu sau câu) — không coi là khoảng lặng. |
-| M | **Màu gốc 100%** (colorkeep, không chỉnh màu / khử ồn / làm mịn). **Lật gương**: chép ĐÚNG dòng `LẬT GƯƠNG` của lời giao vào `cut.json` `"mirror"` (không tự đoán; loại A thiếu dòng đó → CẦN HỎI). |
+| M | **Màu gốc 100%** (colorkeep, không chỉnh màu / khử ồn / làm mịn). **KHÔNG lật gương** (30/11, chủ kênh tự lật): `cut.json` `"mirror": false` luôn. **Voice thu riêng**: quay camera → script đã đồng bộ + ghép sẵn (video gốc trong lời giao = `dong_bo.mov`), cắt bình thường; quay màn hình (B/C) → làm theo mục "Loại B / C". **Cảnh không ký hiệu** = giữ hình gốc, chỉ cắt. |
 | K | **Kịch bản** (nếu có `_work\kich_ban.txt`): dùng để CHỌN LẦN NÓI đủ ý, đúng thứ tự, bắt ý lặp / mất. Câu nói thêm trọn ý → giữ. Ký hiệu `// \\`, `[[ ]]`, `<< >>`… là việc của agent minh họa — bạn không đụng. |
 | T | **Tiếng – khẩu hình khớp 100%**: chỉ dùng `cut_edit.py render` (không dịch tiếng riêng khỏi hình). Không cắt giữa dòng tiếng không có lặng (cụt tiếng tệ hơn vấp nhẹ) — ghi `_notes`. |
 

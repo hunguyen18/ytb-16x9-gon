@@ -107,8 +107,17 @@ def quet(T, n, docx_doan=None):
             chinh.append(f)
         else:
             khac.append(f)
+    # 30/11: 1 video + 1 file tiếng (voice thu riêng, quay song song) = 1 cặp hợp lệ; chỉ 1 file tiếng = chỉ có voice
+    vids = [x for x in chinh if x.suffix.lower() in VID]
+    auds = [x for x in chinh if x.suffix.lower() in AUD]
+    voice = None
+    if len(vids) <= 1 and len(auds) == 1:
+        voice = auds[0]
+        chinh = vids or auds
     if not chinh:
         loi.append(f"cảnh {so(n)}: không thấy video quay chính (file video không có tiền tố S/D) trong {D}")
+    elif len(auds) > 1:
+        loi.append(f"cảnh {so(n)}: có {len(auds)} file tiếng ({', '.join(x.name for x in auds)}) — chỉ để 1 file voice / cảnh")
     elif len(chinh) > 1:
         # cảnh chỉ 1 khối [[ ]] được phép để video quay màn hình không tiền tố — nhưng phải phân biệt được video quay chính
         loi.append(f"cảnh {so(n)}: có {len(chinh)} file video không tiền tố ({', '.join(x.name for x in chinh)}) — "
@@ -129,8 +138,56 @@ def quet(T, n, docx_doan=None):
             canh_bao.append(f"cảnh {so(n)}: có file D{k}… nhưng kịch bản cảnh này chỉ có {len(d2)} khối // \\\\ — bỏ qua")
     hinh = [{"khoi": i + 1, "mo_dau": d2[i], "files": [str(x) for x in d_files.get(i + 1, [])]} for i in range(len(d2))]
     nl = {"canh": so(n), "ten": D.name, "thu_muc": str(D), "video": str(chinh[0]) if len(chinh) == 1 else None,
-          "screen": screen, "hinh_2d": hinh}
+          "voice": str(voice) if voice and chinh and chinh[0] != voice else None, "screen": screen, "hinh_2d": hinh}
+    if nl["video"] and not loi:
+        nl.update(nhan_nguon(Path(nl["video"]), bool(nl["voice"])))
     return nl, loi, canh_bao
+
+
+def nhan_nguon(v, voice_rieng):
+    """LOẠI NGUỒN (chỉ quyết phần kỹ thuật — cách edit do ký hiệu kịch bản quyết): A quay camera · B quay màn hình có webcam ·
+    C quay màn hình không webcam · V chỉ có voice. Camera = file có thẻ máy Apple / iPhone; còn lại = quay màn hình, dò mặt
+    (OpenCV) trên 3 khung để biết có khung webcam không."""
+    import subprocess
+    if v.suffix.lower() in AUD:
+        return {"loai": "V", "nguon": "chỉ có voice"}
+    try:
+        tags = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags", "-of", "json", str(v)],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.lower()
+    except OSError:
+        tags = ""
+    if "apple" in tags or "iphone" in tags:
+        return {"loai": "A", "nguon": "quay camera (iPhone)" + (" · voice riêng" if voice_rieng else "")}
+    co_mat = None
+    try:
+        import cv2
+        import numpy as np
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(v)],
+                                   capture_output=True, text=True).stdout or 0)
+        cas = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+        dem, rong = 0, 0.0
+        for t in (dur * 0.2, dur * 0.5, dur * 0.8):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.2f}", "-i", str(v), "-frames:v", "1", "-vf",
+                                  "scale=960:-2,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+            h = len(raw) // 960
+            if h:
+                g = np.frombuffer(raw[:960 * h], np.uint8).reshape(h, 960)
+                mats = cas.detectMultiScale(g, 1.1, 5, minSize=(24, 24))
+                dem += len(mats) > 0
+                rong = max([rong] + [w / 960 for (_x, _y, w, _h) in mats])
+        if dur <= 0:
+            raise RuntimeError("không đọc được video")
+        co_mat = dem >= 2
+        if co_mat and rong >= 0.10:           # mặt rộng ≥ 10 % khung = quay camera (clip iPhone xuất lại mất thẻ Apple)
+            return {"loai": "A", "nguon": "quay camera" + (" · voice riêng" if voice_rieng else "")}
+    except Exception:
+        return {"loai": "A", "nguon": "?? không đọc được video để nhận loại — coi như quay camera, HỎI chủ kênh"}
+    vr = " · voice riêng" if voice_rieng else ""
+    if co_mat:
+        return {"loai": "B", "nguon": "quay màn hình có webcam" + vr}
+    if co_mat is False:
+        return {"loai": "C", "nguon": "quay màn hình không webcam" + vr}
+    return {"loai": "B", "nguon": "quay màn hình (không dò được webcam — coi như có)" + vr}
 
 
 def mau_man_hinh(nl, W):

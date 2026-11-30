@@ -259,7 +259,8 @@ def bat_dau():
         if not V or not Path(V).exists():
             tu_choi("cần --tuan <thư mục tuần> --canh NN (hoặc --video <file> kiểu cũ)")
         V = Path(V)
-    loai = (arg("--loai", "A") or "A").upper()
+    # 30/11: LOẠI NGUỒN máy tự nhận (tuan.nhan_nguon) — chỉ quyết phần kỹ thuật; --loai = chủ kênh ghi đè
+    loai = (arg("--loai") or (nl or {}).get("loai") or "A").upper()
     if loai not in ("A", "B", "C", "V"):
         tu_choi("--loai phải là A, B, C hoặc V")
     t0 = time.time()
@@ -279,7 +280,7 @@ def bat_dau():
     rc, out = chay([PY, S / "don_tam.py", "tao", O], in_ra=False)
     m = re.search(r'export TMP="([^"]+)"', out)
     exp = m[0] + '; export TEMP="$TMP"' if m else ""
-    st = {"video": str(V), "loai": loai, "tmp": m[1].replace("\\\\", "\\") if m else "", "export": exp, "voice": arg("--voice"),
+    st = {"video": str(V), "loai": loai, "tmp": m[1].replace("\\\\", "\\") if m else "", "export": exp, "voice": arg("--voice") or (nl or {}).get("voice"),
           "ten_rieng": arg("--ten-rieng"), "yeu_cau": arg("--yeu-cau"), "cho_kich_ban": "--cho-kich-ban" in sys.argv, "khong_minh_hoa": "--khong-minh-hoa" in sys.argv,
           # 29/11 (chủ kênh chốt): sub ra file .srt (không in hình) trừ khi --sub-in; loại A/V dừng chờ chủ kênh DUYỆT bản
           # cắt sau cổng 1 (trước khóa gói / minh họa) trừ khi --khong-duyet
@@ -301,13 +302,22 @@ def bat_dau():
         if rc:
             print("!! voice_nen.py lỗi:\n" + out[-800:]); sys.exit(1)
         st["video"] = str(W / "nguon_voice.mkv")
-    lat_dong = ""
-    if loai == "A":
-        # 26/11 (Memory): KHÔNG còn "loại A luôn lật" — script dò chậu cây trên khung NGUỒN quyết (chủ kênh chốt)
-        cc, lat_dong, h = quyet_lat(V, W, arg("--lat"))
-        print(f"chậu cây trên nguồn: {cc['mo_ta']} → mirror {cc['mirror']} ({cc['nguon_quyet'] or 'chưa quyết'})")
-        hoi += h
-        st["mirror"] = cc["mirror"]
+    # 30/11 (chủ kênh): KHÔNG lật gương — chủ kênh tự lật trước khi gửi. cut.json "mirror" luôn false.
+    lat_dong = " — KHÔNG lật gương (cut.json \"mirror\": false; chủ kênh tự lật)"
+    st["mirror"] = False
+    if nl:
+        print(f"loại nguồn: {loai} — {nl.get('nguon', '?')}" + (" (chủ kênh ghi đè --loai)" if arg("--loai") else ""))
+    if loai == "A" and st.get("voice"):
+        # quay camera có mic + voice thu riêng song song → đồng bộ bằng tiếng 1 lần, ghép voice vào → 1 file như quay liền
+        dbo = W / "dong_bo.mov"
+        rc, out = chay([PY, S / "dong_bo.py", V, st["voice"], dbo], st)
+        print("\n".join(x for x in out.splitlines() if x.startswith(("lệch", "!!", "ĐỒNG BỘ"))))
+        if rc or not dbo.exists():
+            hoi.append("!! không đồng bộ được voice riêng với video quay (xem dòng trên) — hỏi chủ kênh: voice này có quay "
+                       "song song với video không? (bỏ voice ra khỏi thư mục cảnh = dùng tiếng camera)")
+        else:
+            st["video"] = str(dbo)
+            st["voice_da_ghep"] = True
     kb = arg("--kich-ban") or (str(kb_canh[0]) if kb_canh else None)
     if kb:
         rc, out = chay([PY, S / "kich_ban.py", "doc", kb, O] + (["--canh", str(kb_canh[1])] if kb_canh else []), st)
@@ -328,6 +338,15 @@ def bat_dau():
                       "có trong clip thì `kich_ban.py gioi` sẽ chặn → lúc đó mới hỏi chủ kênh (ảnh / video quay màn hình)")
             else:
                 print(f"SCREEN: có mẫu ở {am} — đối chiếu remotion/khuon/src/kho_giao_dien/DANH_MUC.md, thiếu màn hình nào thì hỏi")
+    # 30/11: CÁCH EDIT do ký hiệu kịch bản quyết — không kịch bản / chỉ đoạn không bọc = GIỮ HÌNH GỐC, không minh họa
+    kbj = json.loads((W / "kich_ban.json").read_text(encoding="utf-8")) if (W / "kich_ban.json").exists() else {"cau": []}
+    co_ky_hieu = any(c.get("loai", "FACE") != "FACE" or c.get("news") for c in kbj["cau"])
+    if not co_ky_hieu and not st.get("cho_kich_ban"):
+        st["khong_minh_hoa"] = True
+        print("cách edit: không có ký hiệu → GIỮ HÌNH GỐC cả cảnh, không minh họa")
+    elif loai in ("B", "C") and co_ky_hieu:
+        print("?  cảnh quay màn hình có ký hiệu minh họa — đợt này CHƯA hỗ trợ minh họa trên nguồn quay màn hình → làm hình "
+              "gốc cả cảnh; BÁO chủ kênh")
     # nhận giọng NGUỒN (việc dài biết trước → chạy ngoài agent): large-v3 → src_words.json
     if loai in ("A", "V") and "--bo-nhan-giong" not in sys.argv and not (W / "src_words.json").exists():
         chay([PY, S / "ram.py", "cho"], st, in_ra=False)

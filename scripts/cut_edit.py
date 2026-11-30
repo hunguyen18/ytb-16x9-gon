@@ -411,6 +411,22 @@ def build_segments(cut):
     # 2) mỗi mảnh = 1 đoạn; đệm PAD ở mép có khoảng lặng.
     #    Mép cắt giữa câu: bỏ phần lặng dính ở mép rồi cũng đệm PAD → tổng lặng ở mối nối luôn ≈ 0.2s
     thr = cj.get("threshold_db")
+    # 30/11 (chủ kênh chốt, MỌI nguồn): NGHỈ THEO NGHĨA CÂU ở mối nối — chữ cuối trước mối có dấu . ? ! → tổng lặng 0,48 s,
+    # dấu , ; : → 0,28 s, giữa câu → 0,14 s (thay 0,2 s cứng). Lặng đệm lấy từ chính nguồn (tiếng phòng thật, không im tuyệt đối).
+    try:
+        wf = Path(cut["words"]) if Path(cut["words"]).is_absolute() else Path(cut["_dir"]) / cut["words"]
+        _ws = json.loads(wf.read_text(encoding="utf-8"))
+        _ws = _ws["words"] if isinstance(_ws, dict) else _ws
+    except Exception:
+        _ws = []
+
+    def nghi(t):
+        """tổng lặng mong muốn ở mối nối có chữ cuối kết thúc trước mốc t (giây nguồn)."""
+        w = [x for x in _ws if x.get("e", 0) <= t + 0.05]
+        if not w:
+            return GAP_TOTAL
+        c = str(w[-1].get("w", "")).strip()
+        return 0.48 if c.endswith((".", "?", "!", "…")) else 0.28 if c.endswith((",", ";", ":")) else 0.14
     segs = []
     for p in pieces:
         s0, e0 = p["s"], p["e"]
@@ -426,9 +442,11 @@ def build_segments(cut):
                     i -= 1
                 e0 = (i + 1) * HOP
         # mép giữa câu chỉ được đệm bằng phần lặng vừa bỏ (không lẹm sang chữ của đoạn bị cắt)
-        s = s0 - (min(PAD, s0 - p["s"]) if p["hard_in"] else PAD)
-        e = e0 + (min(PAD, p["e"] - e0) if p["hard_out"] else PAD)
-        segs.append({"s": max(0.0, s), "e": e, "chunks": [p["chunk"]], "contig_prev": False})
+        po = nghi(e0) / 2
+        pi = (nghi(segs[-1]["_e0"]) / 2) if segs else PAD
+        s = s0 - (min(pi, s0 - p["s"]) if p["hard_in"] else pi)
+        e = e0 + (min(po, p["e"] - e0) if p["hard_out"] else po)
+        segs.append({"s": max(0.0, s), "e": e, "chunks": [p["chunk"]], "contig_prev": False, "_e0": e0})
     # mảnh liền kề trong nguồn (2 câu nối nhau không bị bỏ gì giữa) → có thể gộp
     for i in range(1, len(segs)):
         a, b = pieces[i - 1], pieces[i]
@@ -724,7 +742,7 @@ def cmd_render(a):
     for k, sg in enumerate(segs):
         sa = round(sg["s"] * sr); sb = sa + round((sg["fb"] - sg["fa"]) * sr / fps)
         parts.append(f"[0:a]atrim=start_sample={sa}:end_sample={sb},asetpts=PTS-STARTPTS,"
-                     f"afade=t=in:d=0.008,afade=t=out:st={sg['e'] - sg['s'] - 0.008:.3f}:d=0.008[a{k}]")
+                     f"afade=t=in:d=0.025,afade=t=out:st={sg['e'] - sg['s'] - 0.025:.3f}:d=0.025[a{k}]")   # 30/11: fade 25 ms
     fc = ";".join(parts) + ";" + "".join(f"[a{k}]" for k in range(len(segs))) + f"concat=n={len(segs)}:v=0:a=1[a]"
     wav = work / "cut_audio.wav"
     (work / "audio_fc.txt").write_text(fc, encoding="utf-8")

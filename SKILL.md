@@ -36,6 +36,14 @@ E:\YTB\<năm>-W<tuần> <tên video>\        (máy tạo từ kịch bản — x
   _may\<NN>\      = <O> của cảnh (bên trong _work\). Chủ kênh chốt xong → hỏi rồi `dieu_phoi.py don_canh "<O>"` (xóa file ≥ 5 MB)
 E:\YTB\_he_thong\  tam\ · dem\ (đệm nhận giọng, hạn mức) · kho_giao_dien\anh_mau\
 ```
+**LOẠI NGUỒN ≠ CÁCH EDIT (chủ kênh chốt 30/11).** Loại nguồn máy tự nhận từng cảnh (`tuan.nhan_nguon`; `--loai` chỉ để ghi
+đè): A quay camera (thẻ Apple hoặc mặt ≥ 10 % khung) · B quay màn hình có webcam · C quay màn hình không webcam · V chỉ voice;
++ 1 file tiếng trong thư mục cảnh = voice thu riêng song song. Loại nguồn CHỈ quyết kỹ thuật (đồng bộ voice: quay camera →
+`dong_bo.py` ghép sẵn, độ khớp thấp → hỏi; quay màn hình → luồng B/C của agent). CÁCH EDIT do ký hiệu kịch bản quyết cho mọi
+nguồn; cảnh không ký hiệu = GIỮ HÌNH GỐC, không minh họa (thay luật cũ "loại A tự minh họa, hook ≤ 12 %"). KHÔNG lật gương
+(chủ kênh tự lật). Mối nối mọi nguồn: nghỉ theo nghĩa câu 0,48 / 0,28 / 0,14 s + tiếng phòng (`cut_edit.py`).
+CHƯA làm: minh họa trên nguồn quay màn hình (ô mặt lấy từ khung webcam đúng cỡ gốc) — cảnh B/C có ký hiệu → làm hình gốc + báo.
+
 **Chủ kênh gửi kịch bản (file .docx đính kèm / đường dẫn) → máy TẠO THƯ MỤC, chủ kênh không tự tạo** (30/11):
 `python $S/tuan.py tu_kich_ban "<kịch bản.docx>" [--ten "<tên video>"]` (không --ten → lấy tên file, bỏ chữ "kịch bản") → tạo
 thư mục tuần + `2_nguyen_lieu\NN <tên cảnh>\` theo từng dòng `#NN`, CHUYỂN kịch bản vào `1_kich_ban\` (bản cũ → `_cu\`) → gửi
