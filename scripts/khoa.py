@@ -138,7 +138,8 @@ def final(W, F):
         # 26/11: slot.json `hien_tu` (o_mat --hien-tu) — ô mặt chưa hiện trước mốc + 0,6 s hiện dần → chỉ so phần ô đã hiện rõ
         hien_f = round((slot["hien_tu"] + 0.7) * FPS) if slot.get("hien_tu") is not None else 0
         for b in beats:
-            if b.get("label") != "ANIM" or b.get("slot") is False:   # 02/12: beat chỉ có voice — không ô mặt
+            # 02/12: beat chỉ có voice (slot false) / mặt toàn khung giữa do cảnh tự vẽ (mat_giua) — không có ô mặt để so
+            if b.get("label") != "ANIM" or b.get("slot") is False or b.get("mat_giua"):
                 continue
             lo, hi = max(b["f0"] + TRANS, hien_f), b["f1"] - TRANS
             if hi - lo < 10:
