@@ -84,6 +84,9 @@ export type LoiDe = { m: "!!" | "?"; loai: "DE" | "TRAN" | "NOI" | "SUB" | "MAT"
 export const kiemDe = (cfg0: KiemDeCfg): LoiDe[] => {
   // 02/12: khung của beat `slot: false` (Stage gắn data-khong-mat) không có ô mặt → không đo MAT
   const cfg: KiemDeCfg = document.querySelector("[data-khong-mat]") ? { ...cfg0, mat: undefined } : cfg0;
+  // 02/12: khung TOÀN KHUNG (data-day-khung) — ô mặt được đè nền: chỉ NỘI DUNG CHÍNH đang thoại dưới ô mặt = !!; phần tử
+  // có sơn khác giao ô mặt = ? (agent xem nháp: không được che hình chuyển động người xem cần xem)
+  const dayKhung = !!document.querySelector("[data-day-khung]");
   if (!document.getElementById(PE)) {
     const s = document.createElement("style"); s.id = PE; s.textContent = "*{pointer-events:auto !important}";
     document.head.appendChild(s);
@@ -187,7 +190,7 @@ export const kiemDe = (cfg0: KiemDeCfg): LoiDe[] => {
       const k = { l: (v.l - fr.left) * fx, t: (v.t - fr.top) * fy, r: (v.r - fr.left) * fx, b: (v.b - fr.top) * fy };
       if (!giao(k, cfg.mat)) continue;
       const boi = ten(e);
-      out.set(`MAT|noi-dung|${boi.replace(/ @.*/, "")}`, { m: "!!", loai: "MAT", chu: `phần tử nội dung @${Math.round(k.l)}–${Math.round(k.r)}×${Math.round(k.t)}–${Math.round(k.b)}`, boi });
+      out.set(`MAT|noi-dung|${boi.replace(/ @.*/, "")}`, { m: dayKhung ? "?" : "!!", loai: "MAT", chu: `phần tử nội dung @${Math.round(k.l)}–${Math.round(k.r)}×${Math.round(k.t)}–${Math.round(k.b)}`, boi });
     }
   }
   // (5) 26/11: phần tử có sơn NGOÀI lớp nội dung (cảnh vẽ cạnh <Stage>, portal…) giao ô mặt → !! MAT. Bỏ qua: ô mặt, khung
@@ -205,7 +208,7 @@ export const kiemDe = (cfg0: KiemDeCfg): LoiDe[] => {
       const k = { l: (v.l - fr.left) * fx, t: (v.t - fr.top) * fy, r: (v.r - fr.left) * fx, b: (v.b - fr.top) * fy };
       if (!giao(k, cfg.mat)) continue;
       const boi = ten(e);
-      out.set(`MAT|ngoai|${boi.replace(/ @.*/, "")}`, { m: "!!", loai: "MAT", chu: "phần tử vẽ NGOÀI lớp nội dung của Stage (không được co né ô mặt)", boi });
+      out.set(`MAT|ngoai|${boi.replace(/ @.*/, "")}`, { m: dayKhung ? "?" : "!!", loai: "MAT", chu: "phần tử vẽ NGOÀI lớp nội dung của Stage (không được co né ô mặt)", boi });
     }
   }
   return [...out.values()];

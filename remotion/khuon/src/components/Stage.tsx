@@ -67,8 +67,10 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
   // 01/12: beat `slot: false` = đoạn KHÔNG có hình mặt (phần chỉ có voice của cảnh ghép nhiều phần) → minh họa toàn
   // khung, không ô mặt, không chuyển cảnh thu mặt (nối thẳng).
   const noMat = beat(id).slot === false;
-  // 02/12 (chủ kênh, W49 cảnh 07): beat `day_khung: true` = minh họa TOÀN KHUNG, ô mặt được phép đè lên (khung co "xem không đã")
-  const dayKhung = !!(beat(id) as { day_khung?: boolean }).day_khung;
+  // 02/12 (chủ kênh, W49): MẶC ĐỊNH minh họa TOÀN KHUNG (khung co 82 % "xem không đã"), ô mặt được đè lên NỀN — nhưng KHÔNG
+  // được che hình chuyển động / chữ người xem cần xem (kiem_de: nội dung chính dưới ô mặt = !! MAT, phần tử khác = ?).
+  // Beat `day_khung: false` = kiểu cũ (co vào KHUNG_AN_TOAN né ô mặt).
+  const dayKhung = (beat(id) as { day_khung?: boolean }).day_khung !== false;
   const kh = noMat || dayKhung ? { x: 0, y: 0, w: W, h: H, s: 1 } : KHUNG_AN_TOAN;
   const kIn = !noMat && faceIn(id) ? xf.kindIn ?? transIn(id) : undefined;
   const kOut = !noMat && (faceOut(id) || xf.forceOut) ? xf.kindOut ?? transOut(id) : undefined;
@@ -114,7 +116,7 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
   const mixT = tIn !== undefined && kIn !== "slot" ? { k: kIn!, t: tIn, dir: "in" as const }
     : tOut !== undefined && kOut !== "slot" ? { k: kOut!, t: tOut, dir: "out" as const } : undefined;
   return (
-    <AbsoluteFill data-khung-hinh="" data-khong-mat={noMat || dayKhung ? "" : undefined} style={{ background: "#000" }}>
+    <AbsoluteFill data-khung-hinh="" data-khong-mat={noMat ? "" : undefined} data-day-khung={dayKhung && !noMat ? "" : undefined} style={{ background: "#000" }}>
       {mixT ? <XfMix kind={mixT.k} t={mixT.t} dir={mixT.dir} face={<FaceLayer id={id} p={0} />} anim={anim} focus={beat(id).trans_focus && raKhung(...beat(id).trans_focus!)} /> : anim}
       {studio && !(slot as { an?: boolean }).an && (
         <div data-kiem-bo="" style={{ position: "absolute", left: slot.x, top: slot.y, width: slot.w, height: slot.h, borderRadius: slot.radius,
