@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""kiem_tieng — BỘ ĐO TIẾNG DÙNG CHUNG cho agent edit (vòng chỉ-tiếng, TRƯỚC mọi render hình) và cổng 1 (cong1.py import
-đúng các hàm này). Chủ kênh chốt 17/11: cái gì cổng 1 bắt được thì agent edit phải thấy TRƯỚC — v3 lọt "ở ‖ ở", "nó ‖ nó"
-vì bộ dò lặp qua mối chỉ có ở cổng 1, phải render 4K lần 3 + soát cổng 1 lần 2.
+"""kiem_tieng — BỘ ĐO TIẾNG DÙNG CHUNG cho agent edit (vòng chỉ-tiếng, TRƯỚC mọi render hình). Chủ kênh chốt 17/11: lỗi tiếng phải bắt TRƯỚC khi gửi duyệt — v3 lọt "ở ‖ ở", "nó ‖ nó"
+vì bộ dò lặp qua mối chưa có ở bước edit, phải render 4K lần 3.
 
   python kiem_tieng.py <W> [--quanh t1,t2,…] [--isolate --video <video gốc>] [--day-du]
 
 Chạy trên bản CHỈ-TIẾNG (`cut_edit.py render … --preview --audio-only` + `subs.py nghe`). In gọn: dòng !! / ? + tổng kết.
-  1. pauses.py (ngưỡng của agent edit, chặt hơn cổng 1) — chữ large-v3 còn khớp mã cắt; dấu câu theo nguồn (dau_cau, 9a).
+  1. pauses.py (ngưỡng của agent edit) — chữ large-v3 còn khớp mã cắt; dấu câu theo nguồn (dau_cau, 9a).
      1b. (9b, 18/11) MỖI dòng "? GIỮA CÂU" → 1 mục phải quyết trong <W>/xu_ly_cho_ngat.json (khóa theo mốc NGUỒN, giữ
      quyết định qua các vòng; lệnh `ranges.py cut … --tight` + lệnh nghe cách ly dựng sẵn) — dieu_phoi sau_edit kiểm.
   2. LẶP QUA MỐI NỐI trên chữ nghe riêng từng đoạn (seg_isolated.txt của `--isolate` / lần chạy trước): 2 chữ đầu đoạn sau
@@ -66,7 +65,7 @@ def isolate_texts(isotxt):
 
 
 def lap_qua_moi(texts, segs):
-    """[(k, mốc, cuối đoạn trước, đầu đoạn sau)] — dùng chung edit + cổng 1."""
+    """[(k, mốc, cuối đoạn trước, đầu đoạn sau)] — dùng chung các phép đo của agent edit."""
     out = []
     for k in range(1, len(segs)):
         a_ = re.findall(r"\w+", texts.get(k - 1, "").lower())[-6:]
@@ -87,7 +86,7 @@ def env_db(wav_or_video):
 
 def chu_ao(words, db):
     """17/11 (IMG_0166): CHỮ ẢO của whisper trên quãng lặng ("Cảm ơn các bạn đã theo dõi và hẹn gặp lại" ở 0,5 s lặng cuối —
-    chữ dài 0 s / mốc dồn về cuối) → (chữ giữ, [chữ bỏ]). Dùng CHUNG subs.py + cong1.py + kiem_tieng.
+    chữ dài 0 s / mốc dồn về cuối) → (chữ giữ, [chữ bỏ]). Dùng CHUNG subs.py + kiem_tieng.
     Chữ ≥ 0,1 s: < 10 % khung có tiếng bên trong chữ. Chữ ngắn / dài 0 s: < 3 khung có tiếng trong ±0,08 s.
     Chỉ bỏ cụm ≥ 3 chữ ảo liền nhau hoặc chữ dài 0 s."""
     if not len(db):
@@ -379,7 +378,7 @@ def main():
         texts, _ = isolate_texts(iso.read_text(encoding="utf-8"))
         for k, t, a_, b_ in lap_qua_moi(texts, segs):
             if gan(t):
-                # "?" như cổng 1 (cùng phép dò): có thể là chủ ý ("Cái thứ ba là lịch sử chat. ‖ Lịch sử chat ở đây…")
+                # "?" (cùng phép dò): có thể là chủ ý ("Cái thứ ba là lịch sử chat. ‖ Lịch sử chat ở đây…")
                 rows.append(("? ", "TC-01", f"{mmss(t)} LẶP QUA MỐI NỐI (đoạn {k - 1}→{k}): …{a_} ‖ {b_}… → BẮT BUỘC nghe "
                                             f"`cut_qa.py try` quanh mối; lặp thật → dời mép, chủ ý → ghi _notes"))
     else:

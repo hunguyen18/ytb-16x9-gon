@@ -4,14 +4,14 @@
 
     python o_mat.py <W>          # W = _work; cần <W>/cut_16x9_enh.mp4 (bản cắt 4K đã chuẩn âm, đã qua sửa cắt)
 
-Đầu ra (vào gói bàn giao, khóa ở cổng 1):
+Đầu ra (vào gói bàn giao, khóa sau khi chủ kênh duyệt):
   <W>/face.mp4           = cut_16x9_enh.mp4 nén lại cho Remotion tua từng khung (khung khóa mỗi 1s, không B-frame),
                            TIẾNG CHÉP NGUYÊN, đủ số khung (frames.py cũ làm việc này ở bước minh họa)
   <W>/face_crop.json     vùng cắt đầu + vai (dò mặt suốt video, trung vị), toạ độ quy về 1920×1080
   <W>/slot.json          vị trí + kích thước ô mặt = <W>/slot_rieng.json nếu có (ô riêng của video, `dieu_phoi.py o_mat`),
                          không thì khuôn remotion/khuon/slot.json (góc dưới PHẢI 250×256, chốt 26/11)
   <W>/xem_thu_o_mat.mp4  bản XEM THỬ 1920×1080: nền tối + ô mặt đúng chỗ, đúng cỡ, tiếng chép nguyên → phủ sub
-                           (sm_overlay render --preview) rồi cổng 1 soát: kích thước, vị trí, khẩu hình, sub.
+                           (sm_overlay render --preview) rồi chủ kênh duyệt: kích thước, vị trí, khẩu hình, sub.
 """
 import json
 import shutil

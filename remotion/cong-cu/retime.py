@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """retime — DỜI MỐC beats.json sau khi gói bàn giao đổi lời / timeline (luồng 16/11: agent minh họa viết kịch bản SONG SONG
-cổng 1 trên words_final lúc đầu; cổng 1 bắt lỗi → agent edit cắt lại → words_final đổi).
+lúc chủ kênh chưa duyệt, trên words_final lúc đầu; chủ kênh góp ý cắt → agent edit cắt lại → words_final đổi).
 
   python retime.py <project>            # project = <W>/anim
 

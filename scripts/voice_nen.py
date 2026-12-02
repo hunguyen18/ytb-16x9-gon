@@ -7,7 +7,7 @@ Tạo <W>/nguon_voice.mkv = nền ĐEN 3840×2160 30 khung/s + tiếng voice G�
 loại A chạy như có video (cắt, sub, chuẩn âm, khóa gói, ghép), và ghi <W>/chi_voice.txt. Khi có chi_voice.txt:
   • agent edit: dùng nguon_voice.mkv làm "video gốc", KHÔNG lật gương ("mirror": false), `cut_edit analyze --no-face`;
   • o_mat.py: không dò mặt, slot.json `an: true` (KHÔNG có ô mặt) — minh họa TOÀN KHUNG;
-  • cổng 1: bỏ TC-00 khẩu hình / TC-10 lật gương / TC-20 ô mặt (không có mặt), giữ mọi phép đo tiếng + sub;
+  • không có mặt: bỏ kiểm khẩu hình / ô mặt, giữ mọi phép đo tiếng + sub;
   • kịch bản: đoạn không bọc (FACE) không có mặt để chiếu → dựng 2D, báo chủ kênh;
   • khoa.py / chot4k.py: bỏ phần so mặt / so hình, giữ số khung + tiếng trùng từng mẫu.
 """

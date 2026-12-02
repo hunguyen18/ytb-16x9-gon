@@ -4,7 +4,7 @@ bản cắt đã sạch (vòng chỉ-tiếng, `kiem_tieng.py` 0 dòng !!, `xu_ly
 
   python chang_b.py <W> [--video <V>] [--tu render|enhance|subs|o_mat|phu_sub|voice|kiem]
 
-  render  : ram.py cho → cut_edit.py render … --xem-thu (1080p, KHÔNG 4K — 4K do chot4k sau cổng 1)
+  render  : ram.py cho → cut_edit.py render … --xem-thu (1080p, KHÔNG 4K — 4K do chot4k sau khi chủ kênh duyệt)
   enhance : enhance.py cut_16x9.mp4 → cut_16x9_enh.mp4 (1 lần, −14 LUFS)
   subs    : subs.py build (dùng lại cut_words_lv3 nếu mã cắt không đổi; dấu câu tự chép từ medium nguồn; ÁP LẠI sua_sub.json)
   o_mat   : o_mat.py → face.mp4, face_crop.json, slot.json, xem_thu_o_mat.mp4
@@ -214,7 +214,7 @@ def main():
         "enhance": [PY, S / "enhance.py", W / "cut_16x9.mp4", "-o", W / "cut_16x9_enh.mp4"],
         "subs": [PY, S / "subs.py", "build", W],
         "o_mat": [PY, S / "o_mat.py", W],
-        # 20/11: video KHÔNG minh họa → bản xem thử cổng 1 = MẶT TOÀN KHUNG + sub (đúng thứ sẽ giao), không phải ô mặt
+        # 20/11: video KHÔNG minh họa → bản xem thử = MẶT TOÀN KHUNG + sub (đúng thứ sẽ giao), không phải ô mặt
         "phu_sub": [PY, S / "sm_overlay.py", "render",
                     W / ("cut_16x9_enh.mp4" if st.get("khong_minh_hoa") else "xem_thu_o_mat.mp4"), plan,
                     "-o", W / "xem_thu_cong1.mp4", "--preview"],

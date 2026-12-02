@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """khoa — KHÓA GÓI BÀN GIAO giữa agent edit và agent minh họa (chủ kênh chốt 15/11).
 
-  python khoa.py tao   <W>                 # sau khi CỔNG 1 đạt: ghi mã kiểm tra các file chuẩn → <W>/khoa.json
+  python khoa.py tao   <W>                 # sau khi chủ kênh duyệt + chot4k: ghi mã kiểm tra các file chuẩn → <W>/khoa.json
   python khoa.py kiem  <W>                 # gói còn nguyên không (agent minh họa chạy trước khi giao, cổng 2 chạy lại)
   python khoa.py final <W> <final.mp4>     # CỔNG 2: bản final còn giữ đúng CHUẨN đã nhận không
 
@@ -63,7 +63,7 @@ def dur(f):
 
 def tao(W):
     if (W / "xem_thu.txt").exists():
-        sys.exit("!! bản cắt còn là BẢN XEM THỬ 1080p — chạy chot4k.py (render 4K sau cổng 1) rồi mới khóa gói")
+        sys.exit("!! bản cắt còn là BẢN XEM THỬ 1080p — chạy chot4k.py (render 4K sau khi chủ kênh duyệt) rồi mới khóa gói")
     miss = [n for n in FILES if not (W / n).exists()]
     if miss:
         sys.exit(f"!! thiếu file gói: {', '.join(miss)}")
@@ -83,7 +83,7 @@ def kiem(W, quiet=False):
     if not (W.parent / vn).exists() or sha(W.parent / vn) != vh:
         bad.append(vn)
     for n in bad:
-        print(f"!! GÓI BỊ ĐỔI: {n} — agent minh họa không được sửa file đã qua cổng 1 (chép lại bản gốc hoặc báo phiên chính)")
+        print(f"!! GÓI BỊ ĐỔI: {n} — agent minh họa không được sửa file chủ kênh đã duyệt (chép lại bản gốc hoặc báo phiên chính)")
     if not bad and not quiet:
         print("gói bàn giao còn nguyên: OK")
     return len(bad)

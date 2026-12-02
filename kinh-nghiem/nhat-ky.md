@@ -14,9 +14,10 @@ chấm video theo mục TIÊU CHÍ dưới đây.
 
 ## TIÊU CHÍ
 
-Cột **Cổng** (chủ kênh chốt 15/11): **1** = cổng 1 soát việc AGENT EDIT (bản cắt, sub chữ, ô mặt, voice) — tối đa 3 lần;
-**2** = cổng 2 soát việc AGENT MINH HỌA (minh họa, NEWS, sub trên hình, file giao, "chuẩn còn nguyên") — tối đa 2 lần, KHÔNG
-nghe / chấm lại phần đã qua cổng 1 (chỉ chạy `khoa.py final`).
+Cột **Cổng** (skill gọn): **1** = tiêu chí BẢN CẮT (bản cắt, sub chữ, ô mặt, voice) — KHÔNG có agent soát: agent edit TỰ KIỂM
+theo các dòng này trước khi trả CHỜ CHỦ KÊNH DUYỆT, rồi CHỦ KÊNH duyệt; **2** = cổng 2 (agent ytbg-soat) soát việc MINH HỌA
+(minh họa, NEWS, sub trên hình, file giao, "chuẩn còn nguyên") — tối đa 2 lần, KHÔNG nghe / chấm lại phần chủ kênh đã duyệt
+(chỉ chạy `khoa.py final`).
 
 | Mã | Cổng | Tiêu chí (video giao phải đạt) | Cách kiểm | Bị bắt |
 |---|---|---|---|---|

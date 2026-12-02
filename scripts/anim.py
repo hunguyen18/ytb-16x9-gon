@@ -1,7 +1,7 @@
 """anim — nối bước DỰNG MINH HỌA 2D/3D + NEWS (repo Remotion đã clone vào <skill>/remotion) vào video loại A (chỉ quay mặt).
 
     python anim.py prep <W> [--som]  # tạo <W>/anim/ từ remotion/khuon, nối node_modules dùng chung, đưa bản cắt + sub vào
-                                     # --som: SONG SONG cổng 1 (gói CHƯA khóa) — chỉ để đọc luật, viết kịch bản, code cảnh,
+                                     # --som: GĐ1 SỚM (gói CHƯA khóa, trước chủ kênh duyệt) — chỉ để đọc luật, viết kịch bản, code cảnh,
                                      #        verify, chụp bài NEWS. KHÔNG render (kể cả nháp), KHÔNG nhận giọng.
                                      #        Chụp words_final lúc đầu → _cut/words_final_luc_dau.json
     python anim.py khoa <W>          # sau khi phiên chính KHÓA gói: nối lại bản đã khóa, in câu thêm/bỏ/đổi lời so với lúc
@@ -112,10 +112,10 @@ def prep(W: Path, som=False, quiet=False):
                "xen kẽ theo CỤM Ý (2–3 đoạn liền cùng phong cách, không đổi giật từng đoạn); SCREEN / NEWS giữ phong cách đầu bộ. "
                "Trong cảnh: `const C = mau(ID); const T = chuPC(ID);` (src/lib/phong_cach.ts).\n\n" if len(bo) > 1 else "")
         (P / "phong_cach.md").write_text(dau + "\n\n---\n\n".join(md), encoding="utf-8")
-    # ytb-16x9 (15/11): chỉ dựng minh họa trên GÓI ĐÃ KHÓA ở cổng 1 (khoa.py tao). Ô mặt (face.mp4, face_crop.json,
+    # chỉ RENDER minh họa trên GÓI ĐÃ KHÓA (chủ kênh duyệt → khoa.py tao). Ô mặt (face.mp4, face_crop.json,
     # slot.json) do agent edit làm sẵn → nối cứng (cùng ổ, không tốn chỗ), KHÔNG làm lại.
     if not som and not (W / "khoa.json").exists():
-        sys.exit("!! chưa có khoa.json — gói chưa khóa. Song song cổng 1 thì dùng: anim.py prep <W> --som")
+        sys.exit("!! chưa có khoa.json — gói chưa khóa. GĐ1 sớm (trước duyệt) thì dùng: anim.py prep <W> --som")
     link(W / "cut_16x9_enh.mp4", P / "_cut" / "face_cut.mp4")
     link(W / "face.mp4", P / "face.mp4")
     for n in ("face_crop.json", "slot.json"):
@@ -138,7 +138,7 @@ def prep(W: Path, som=False, quiet=False):
         snap = P / "_cut" / "words_final_luc_dau.json"
         if not snap.exists():
             shutil.copy2(W / "words_final.json", snap)
-        print(f"OK (SONG SONG cổng 1 — gói CHƯA khóa) → {P}\n  được: đọc luật, beats.json, code cảnh, frames.py, npm run sync/verify, "
+        print(f"OK (GĐ1 SỚM — gói CHƯA khóa) → {P}\n  được: đọc luật, beats.json, code cảnh, frames.py, npm run sync/verify, "
               f"chup_bai.py. KHÔNG render (render_all.mjs sẽ từ chối), KHÔNG nhận giọng. Xong → trả CHỜ KHÓA GÓI.")
         return
     ok.write_text((W / "khoa.json").read_text(encoding="utf-8")[:200], encoding="utf-8")
@@ -159,7 +159,7 @@ python "{t / 'frames.py'}" "{P}"                    # _cut/words_face.json + f0/
 #   ANIM: viết src/scenes/<B..>.tsx + thêm vào SCENES trong src/Root.tsx (mẫu: remotion/vi-du/)
 npm run sync && npm run verify                      # neo nhịp, hook ≤ 12% (bỏ khi có kịch bản), NEWS 4–6 s, kho khối ≤ 50%
 python "{SK / 'scripts' / 'kich_ban.py'}" soat "{W}"   # (có kịch bản) mỗi đoạn dựng đúng ký hiệu FACE/2D/SCREEN/3D/NEWS
-#   ── song song cổng 1 (prep --som) dừng ở đây: trả CHỜ KHÓA GÓI. Khóa xong: python "{SK / 'scripts' / 'anim.py'}" khoa "{W}"
+#   ── GĐ1 sớm (prep --som) dừng ở đây: trả CHỜ KHÓA GÓI. Khóa xong: python "{SK / 'scripts' / 'anim.py'}" khoa "{W}"
 python "{SK / 'scripts' / 'ram.py'}" cho             # RAM trống ≥ 3 GB mới chạy bước nặng
 node render_all.mjs --nhap > ../render_nhap.log 2>&1 # NHÁP ĐIỂM 1080p mọi cảnh (1 tiến trình) → qa/nhap_luoi_<k>.jpg → sửa lỗi chung
 node render_all.mjs > ../render_all.log 2>&1        # 4K MỘT LẦN, mọi cảnh trong 1 tiến trình (KHÔNG npx remotion still / render.py)

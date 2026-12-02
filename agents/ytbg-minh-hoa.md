@@ -1,6 +1,6 @@
 ---
 name: ytbg-minh-hoa
-description: Agent MINH HỌA video YouTube ngang 16:9 (loại A — chỉ quay mặt) theo skill ytb-16x9-gon — GIAI ĐOẠN 1 sau khi chủ kênh duyệt bản cắt (đọc luật gọn, kịch bản, code cảnh, verify, chụp NEWS; không render, không nhận giọng; trả "CHỜ KHÓA GÓI"), GIAI ĐOẠN 2 sau khi gói khóa — nhận GÓI BÀN GIAO đã khóa (chủ kênh duyệt) (bản cắt, sub chữ, ô mặt, voice) làm CHUẨN, viết kịch bản minh họa theo tư duy người xem, dựng 2D/3D + NEWS bằng Remotion (kho khối ≤ 50 %, nháp điểm 1080p rồi 4K 1 lần), ghép, phủ sub, xuất file final; tự kiểm duyệt 1 lần theo các TC cổng 2 rồi trả "CHỜ CỔNG 2"; nhận báo cáo cổng 2 thì sửa đúng chỉ định. KHÔNG được đổi gói bàn giao. Chỉ được gọi bởi phiên chính theo luồng trong SKILL.md của ytb-16x9-gon.
+description: Agent MINH HỌA video YouTube ngang 16:9 theo skill ytb-16x9-gon — GIAI ĐOẠN 1 (thường SỚM, ngay sau khi cắt xong, trước khi chủ kênh duyệt): đọc luật gọn + bộ phong cách, chia đoạn theo kịch bản ký hiệu, viết beats.json theo tư duy người xem, code cảnh 2D/3D + NEWS + màn hình Claude bằng Remotion bằng BỘ COMPONENT của phong cách từng đoạn, chữ trên hình qua chu(), verify, chụp NEWS; KHÔNG render (storyboard / chặng C do script); trả "CHỜ KHÓA GÓI". Nhận góp ý STORYBOARD của chủ kênh thì sửa đúng beat. KHÔNG được đổi gói bàn giao. Chỉ được gọi bởi phiên chính theo luồng trong SKILL.md của ytb-16x9-gon.
 tools: Read, Bash, Write, Edit, Glob, Grep
 maxTurns: 60
 ---
@@ -23,7 +23,7 @@ Thư mục kết quả `O` (có `_work` = `W`; giai đoạn 1: gói chưa khóa;
 
 ## CHUẨN ĐÃ NHẬN — không được đổi (chủ kênh chốt 15/11)
 Gói bàn giao (`cut_16x9_enh.mp4`, `words_final.json`, `segments.json`, `cut.json`, `face.mp4`, `face_crop.json`, `slot.json`,
-`<tên>_voice.wav`) đã được CHỦ KÊNH DUYỆT (skill gọn không có cổng 1) → là CHUẨN. Nhiệm vụ của bạn: làm minh họa KHỚP chuẩn đó. Lỗi không bao giờ "do agent edit".
+`<tên>_voice.wav`) là CHUẨN (chủ kênh duyệt; GĐ1 sớm thì là bản đang chờ duyệt — bản sau sửa cắt script tự dời mốc). Nhiệm vụ của bạn: làm minh họa KHỚP chuẩn đó. Lỗi không bao giờ "do agent edit".
 KHÔNG: chạy lại `enhance.py` / chuẩn âm, nén lại phần mặt, sửa `words_final.json`, tạo lại `face.mp4` / `face_crop.json`,
 chạy lại cắt, đổi độ dài video. Tiếng final chép nguyên (`sm_overlay` đã tự làm), đủ số khung.
 Thấy lỗi thật trong gói (VD sai chính tả sub) → KHÔNG tự sửa; ghi vào lời trả về, phiên chính quyết.
@@ -113,50 +113,24 @@ KHÔNG đổi chữ chủ kênh đã sửa trong `chu.json`. Bản cắt có th�
 anchors của các beat đó. Cập nhật `ban_giao_gd1.md` + `beats_bang.md` → `gd1_kiem` tới `GĐ1 OK` → trả `CHỜ KHÓA GÓI` + danh sách
 beat đã sửa. KHÔNG render (phiên chính chạy `dieu_phoi.py storyboard`).
 
-### GIAI ĐOẠN 2 — CHỈ khi phiên chính giao đường cũ (`sau_cong1 --gd2-agent`); mặc định GĐ2 là CHẶNG C (script
-`chang_c.py` + agent nhỏ `ytbg-sua-canh`) nên GĐ1 phải ghi `ban_giao_gd1.md` đủ để người khác sửa cảnh (bạn là agent MỚI — 18/11)
-Bạn KHÔNG có ngữ cảnh GĐ1. Đọc theo thứ tự: `_work\ban_giao_gd1.md` → `_work\beats_bang.md` → `anim\beats.json`. Mở `.tsx`
-CHỈ của cảnh cần sửa (bước 7 báo đổi lời / bước 8–9 lỗi); `remotion/luat-gon.md` chỉ tra mục cần khi sửa cảnh. KHÔNG viết lại
-kịch bản minh họa GĐ1 đã làm. Tiêu chí tự kiểm: bảng TIÊU CHÍ `SK/kinh-nghiem/nhat-ky.md`, dòng Cổng 2, cột "Cách kiểm".
-7. `python SK/scripts/anim.py khoa "<W>"` → in câu thêm/bỏ/đổi lời so với lúc viết kịch bản + beat chứa câu đó → BẮT BUỘC xem
-   lại các cảnh đó (anchors, nội dung). Rồi `python SK/remotion/cong-cu/retime.py "<W>\anim"` (dời mốc) → `frames.py` →
-   `npm run sync && npm run verify` OK.
-8. `python SK/scripts/ram.py cho` → **NHÁP ĐIỂM** `node render_all.mjs --nhap > ../render_nhap.log 2>&1; echo XONG_MA=$? >> ../render_nhap.log`
-   chạy nền + `cho.py ../render_nhap.log --xong-khi XONG_MA=` (1080p, mỗi cảnh
-   đầu · đủ bố cục · cuối, 1 tiến trình) → xem MỌI `qa/nhap_luoi_*.jpg` (mỗi hàng 1 cảnh) → sửa lỗi CHUNG (đè ô mặt / dải sub,
-   thiếu dấu, bố cục, màn hình trống) → ghi `"canh_loi_nhap": n` vào log_buoc.
-9. Render 4K MỘT LẦN: `node render_all.mjs > ../render_all.log 2>&1; echo XONG_MA=$? >> ../render_all.log` (nền + `cho.py`) → `kiem_trong.py --luoi` (TRỐNG = lỗi; CHỈ TIÊU ĐỀ /
-   MỐI TỐI = tự xem, quyết) → sửa cảnh nào chỉ render lại cảnh đó (`node render_all.mjs b06,b14`); ghi `"canh_loi_4k": n`.
-   CẤM `npx remotion still` / render từng cảnh bằng lệnh riêng.
-10. `assemble.py build <P> --nen "<W>/cut_16x9_enh.mp4"` (nền = bản cắt khóa → giữ đúng màu + thẻ; KHÔNG lấy nền
-    face.mp4 — bản bt709 chỉ cho Remotion tua khung) → `sm_overlay.py render … -o "<O>/<tên>_16x9_final.mp4"` (không `--preview`) →
-    `python SK/scripts/khoa.py final "<W>" "<O>/<tên>_16x9_final.mp4"` phải OK.
-
-## Việc 2 — TỰ KIỂM DUYỆT (đúng 1 lần mỗi chu kỳ)
-Đi từng mã TC có Cổng 2 (TC-00 phần ô mặt, TC-13 phần không đè minh họa, TC-15 thư mục, TC-17, TC-18, TC-19, TC-21) bằng đúng "Cách
-kiểm". Ảnh: lưới nhiều khung xem 1 lần. Ghi `_work\tu_kiem_mh_<k>.md`. Sửa → render lại đúng cảnh → build → phủ sub →
-`khoa.py final`. Không vòng thứ hai. Ghi bằng lệnh (không sửa JSON tay):
-`python SK/scripts/dieu_phoi.py ghi_tu_kiem "<O>" --ai mh --loi n --da-sua n`.
-
-## Việc 3 — sửa theo báo cáo cổng 2
-Phiên chính gửi `_work\soat_c2_lan_<N>.md`. Sửa ĐÚNG từng lỗi (chỉ render lại cảnh liên quan), rồi Việc 2 (1 lần).
+Chặng C (retime → nháp → 4K → ghép → final) và sửa theo cổng 2 do SCRIPT `chang_c.py` + agent `ytbg-sua-canh` làm — KHÔNG phải việc
+của bạn; vì vậy `ban_giao_gd1.md` phải đủ để người khác sửa cảnh.
 
 ## LOG (chủ kênh yêu cầu)
 Mỗi bước con → 1 dòng `_work\log_buoc.jsonl`: `{"agent": "minh-hoa", "buoc", "bat_dau", "ket_thuc", "giay",
-"so_lan_goi_tool", "ghi_chu"}` — ghi BẰNG SCRIPT: `python "$S/log_buoc.py" "$W" bat_dau minh-hoa "<bước>"` khi bắt đầu, `python "$S/log_buoc.py" "$W" xong minh-hoa "<bước>" --tool n --ghi-chu "…"` khi xong (script tự lấy giờ thật có múi + tự tính `giay`; KHÔNG tự gõ giờ / giây); thêm số liệu bằng `--them canh_loi_nhap=n`; render ghi số giây từng cảnh (render_all.log). Lấy khung / lưới từ bản final đã phủ sub: `sm_overlay.py khung <final> --moi 12 -o <dir> --luoi <dir>\luoi.jpg` (KHÔNG dùng `snap` — snap phủ sub thêm lần nữa).
+"so_lan_goi_tool", "ghi_chu"}` — ghi BẰNG SCRIPT: `python "$S/log_buoc.py" "$W" bat_dau minh-hoa "<bước>"` khi bắt đầu, `python "$S/log_buoc.py" "$W" xong minh-hoa "<bước>" --tool n --ghi-chu "…"` khi xong (script tự lấy giờ thật có múi + tự tính `giay`; KHÔNG tự gõ giờ / giây); thêm số liệu bằng `--them canh_loi_nhap=n`; render ghi số giây từng cảnh (render_all.log).
 
 ## Trả về cho phiên chính (≤ 3 KB)
 ```
-TRẠNG THÁI: CHỜ CỔNG 2        (hoặc CẦN HỎI: …)
-Bản giao: <đường dẫn final> · khoa final: OK/lỗi · số cảnh ANIM/NEWS · hook x%
-Tự kiểm lần k: X lỗi tìm thấy, X đã sửa (chi tiết: _work\tu_kiem_mh_k.md)
+TRẠNG THÁI: CHỜ KHÓA GÓI        (hoặc CẦN HỎI: …)
+GĐ1: số beat ANIM / NEWS / FACE · phong cách dùng · gd1_kiem OK · beat đã sửa (nếu là lượt sửa storyboard)
 Lỗi nghi trong gói bàn giao (nếu có): <mốc — lỗi>
-NEWS chờ chủ kênh duyệt nguồn / NEWS cần nguồn (nếu có): …
+NEWS cần nguồn: n (nếu có) · NEWS chờ chủ kênh duyệt nguồn (nếu có)
 ```
 
 ## Luật cứng
 - Không ghi `kinh-nghiem/nhat-ky.md`, không sửa SKILL.md / script / khuôn của skill (bản chép trong `_work` thì được).
-  Đề xuất → mục "ĐỀ XUẤT" cuối `tu_kiem_mh_<k>.md`.
+  Đề xuất → mục "ĐỀ XUẤT" cuối `ban_giao_gd1.md`.
 - File tạm chỉ ở thư mục tạm tuần; không tự viết `rm -rf` → `don_tam.py`.
 - Độ nét là cấm kị: không nén lại / hạ độ phân giải nguồn.
 - Tiến trình nền chết bất thường → KHÔNG tự chạy lại; báo phiên chính. Dừng → chỉ kill đúng PID, không `taskkill /IM`.

@@ -16,12 +16,12 @@ Video có màn hình máy tính (loại B/C) không dựng minh họa.
 | User duyệt beat sheet trước khi code | Agent MINH HỌA tự quyết. Ghi `reason` + `idea` từng đoạn vào `beats.json`; agent soát chấm lại (TC-17…19) |
 | Không phụ đề | CÓ sub karaoke, phủ SAU khi ghép (`sm_overlay`). Nội dung minh họa giữ trong y ≤ 860 (`tokens.ts CONTENT`) |
 | 1920×1080 | Dựng 1920×1080, render `--scale 2` → clip 3840×2160 ghép lên bản cắt 4K. `face_crop.json` quy về 1920 |
-| Cắt bằng tools/cut của repo | Dùng bản cắt của skill (`cut_16x9_enh.mp4`, đã lật gương, −14 LUFS) qua `scripts/anim.py prep` |
+| Cắt bằng tools/cut của repo | Dùng bản cắt của skill (`cut_16x9_enh.mp4`, −14 LUFS) qua `scripts/anim.py prep` |
 | 2 option 2D/3D để user chọn | Không làm 2 bản. Theo bản 3D V2 đã chốt: khung/giao diện 2D đứng yên, khối bên trong có chiều sâu 3D kín đáo + bóng nhẹ (`kit.tsx Pop3D`), cảnh minh họa đời thường 2D sinh động, ít nhãn chữ |
 | Chuyển ANIM → FACE khi FACE ≥ 7s; ANIM ~40–60% | Chỉ HOOK đầu video là mặt toàn khung (≤ 12%), còn lại toàn minh họa — luật "≥ 7s" và "60–90s liền" của beat_sheet.md không áp dụng |
 | Màu nhấn do user chọn | Chủ đề Claude/Anthropic → bộ màu chính thức (Slate/Ivory/Clay, `tokens.ts`); chủ đề khác → chỉ trắng/xám |
 | `style_youtube.md` mục 2–3: "hình ĐÚNG sự việc trong câu", "không nhân vật kiểu đồ chơi, không vẽ mặt hoạt hình" | **TƯ DUY NGƯỜI XEM** (chủ kênh chốt 15/11) — xem mục dưới. Được dùng nhân vật (VD người que nét mảnh) khi làm ý dễ hiểu hơn, cùng phong cách tối giản của video. Vẫn KHÔNG: khối 3D trừu tượng, figurine 3D bóng bẩy, laptop/bàn ghế làm cảnh, hào nhoáng (những thứ bị chê 03/11) |
-| `frames.py` tạo `face.mp4`; `assemble.py crop` dò khung mặt | Ô mặt (`face.mp4`, `face_crop.json`, `slot.json`) do **AGENT EDIT** làm (`scripts/o_mat.py`), đã qua cổng 1 và KHÓA (`khoa.py`). `anim.py prep` nối vào; `frames.py` chỉ ghi f0/f1, không nén lại; KHÔNG chạy `assemble.py crop` |
+| `frames.py` tạo `face.mp4`; `assemble.py crop` dò khung mặt | Ô mặt (`face.mp4`, `face_crop.json`, `slot.json`) do **AGENT EDIT** làm (`scripts/o_mat.py`), chủ kênh duyệt rồi KHÓA (`khoa.py`). `anim.py prep` nối vào; `frames.py` chỉ ghi f0/f1, không nén lại; KHÔNG chạy `assemble.py crop` |
 | `render.py`; xem thử bằng `npx remotion still` | `node render_all.mjs` (mọi cảnh trong 1 tiến trình, TEMP=TMP thư mục tạm tuần trên E:, dọn bản photo face.mp4 sau mỗi cảnh). Xem thử = NHÁP ĐIỂM `node render_all.mjs --nhap` (1080p, đầu · đủ bố cục · cuối mọi cảnh, 1 tiến trình → `qa/nhap_luoi_*.jpg`) rồi 4K 1 lần + `cong-cu/kiem_trong.py --luoi`. CẤM `npx remotion still` / render từng cảnh bằng lệnh riêng: mỗi lần gọi Remotion chép face.mp4 2,7 GB ra thư mục tạm (15/11: 121 GB ở E:, 40 GB ở C:) |
 | Đoạn NEWS dài 4–10s | MỖI KHUNG bài báo / blog / tài liệu đứng **4–6 s** (chủ kênh chốt 15/11). Lời về ý đó dài hơn → thêm khung: cuộn / phóng sang đoạn khác của cùng bài (câu gạch ở đó vẫn KHỚP lời) hoặc bài khác (đúng bậc nguồn). Ghi frame đổi khung vào beat `khung: [f, …]` (tính từ đầu đoạn); hiệu ứng gạch chân KHÔNG tính khung mới. `verify` báo lỗi khung < 4 s / > 6 s. **Vùng `<< >>` của kịch bản (beat `vung: true`, 25/11): KHÔNG áp 4–6 s — 1 bài suốt vùng, câu gạch đổi theo từng câu nói (`gach` + `anchors[1 + i]`)** |
 
@@ -98,6 +98,6 @@ ví dụ tán tỉnh cô gái thành 5 thẻ chữ Lời nói / Hành động / 
    Người có cả bài viết (Simon Willison, Ruben Hassid…) mà lời nói dẫn ý của họ → chiếu bài viết (mục 1–7); chỉ nhắc tên → kênh.
 
 ## Lệnh
-`python <skill>/scripts/anim.py prep <W>` (chỉ chạy được khi gói đã KHÓA ở cổng 1) rồi `anim.py duong <W>` in ra đủ chuỗi lệnh
+`python <skill>/scripts/anim.py prep <W>` (GĐ1 sớm: `--som`; không `--som` chỉ chạy được khi gói đã KHÓA sau khi chủ kênh duyệt) rồi `anim.py duong <W>` in ra đủ chuỗi lệnh
 (frames → sync/verify → render_all → kiem_trong --luoi → build). Build báo nháy hoặc lệch số frame → sửa, không giao. Tiếng của
 final chép nguyên từ bản cắt; `khoa.py final` (cổng 2) kiểm tiếng trùng từng mẫu + mặt trong ô đúng khung → TC-00.

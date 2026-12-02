@@ -34,7 +34,7 @@ def main():
     # face.mp4 được Remotion tua tới từng frame (lớp mặt trong clip ANIM). Bản cắt có khung khóa 8,3s/lần + B-frame →
     # tua chậm và lỗi "No frame found … face.mp4" (video-test-2 02/11: render 6 cảnh 372s, 3 cảnh lỗi hẳn).
     # Khung khóa mỗi 1s, không B-frame → 140s, hết lỗi đó. Tiếng copy nguyên.
-    # ytb-16x9 (15/11): face.mp4 do AGENT EDIT làm sẵn (o_mat.py) và đã KHÓA ở cổng 1 → anim.py prep nối vào, KHÔNG nén lại.
+    # ytb-16x9 (15/11): face.mp4 do AGENT EDIT làm sẵn (o_mat.py) và đã KHÓA sau khi chủ kênh duyệt → anim.py prep nối vào, KHÔNG nén lại.
     if (P / "face.mp4").exists():
         print("face.mp4 có sẵn từ gói bàn giao (o_mat.py) → giữ nguyên, không nén lại")
     else:

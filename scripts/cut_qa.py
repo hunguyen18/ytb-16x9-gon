@@ -16,7 +16,7 @@ Lệnh (<work> = thư mục chứa cut.json, chunks.json, envelope.npy):
                                  --dao (17/11): nghe TỪNG ĐẢO NĂNG LƯỢNG riêng (large-v3, đệm ±0,15 s) — tách lần nói lại
                                  liền nhau, không ra chữ ảo trên mẩu ngắn như medium 2,2 s
   repeats <work> [--video F]     bắt LẶP CHỮ bị nhận giọng gộp mất (chữ có phần tiếng dài bất thường → nghe riêng)
-                                 → <work>/repeats.txt (TC-01; chạy sau listen, trước khi gửi cổng 1)
+                                 → <work>/repeats.txt (TC-01; chạy sau listen, trước khi gửi chủ kênh)
   subs <work>                    dời mốc sub theo segments.json, KHÔNG bỏ chữ có mốc lọt vào khoảng lặng bị cắt
                                  (ghép vào chữ sau) → <work>/words_final.json
 """

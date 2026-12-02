@@ -100,7 +100,7 @@ def dong_bo_loi(P):
 def nhap(W, canh=None):
     P = W / "anim"
     if not (W / "khoa.json").exists():
-        tu_choi("gói chưa khóa (khoa.json) — chặng C chỉ chạy sau cổng 1 + chot4k + khoa.py tao")
+        tu_choi("gói chưa khóa (khoa.json) — chặng C chỉ chạy sau chủ kênh duyệt + chot4k + khoa.py tao")
     if not (P / "beats.json").exists():
         tu_choi("chưa có anim/beats.json (GĐ1 chưa xong)")
     tt = doc_tt(W) if canh else {"buoc": [], "bat_dau": datetime.now().astimezone().isoformat(timespec="seconds")}

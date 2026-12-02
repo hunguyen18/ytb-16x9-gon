@@ -1,4 +1,4 @@
-"""cai_agent — cài các agent (ytbg-edit, ytbg-minh-hoa, ytbg-soat, ytbg-news, ytbg-sua-canh, ytbg-sua-cat) của skill vào ~/.claude/agents (Claude Code chỉ nạp agent ở đó).
+"""cai_agent — cài các agent (ytbg-edit, ytbg-minh-hoa, ytbg-soat, ytbg-news, ytbg-sua-canh) của skill vào ~/.claude/agents (Claude Code chỉ nạp agent ở đó).
 Bản GỐC nằm trong <skill>/agents/ (có git). Sửa agent → sửa bản gốc → chạy lại script này.
 
     python cai_agent.py          # chép agents/*.md → ~/.claude/agents/

@@ -5,8 +5,8 @@ A/B IMG_0166: cùng một đoạn tiếng bị nhận giọng 4–5 lần (edit 
 mọi lần nhận giọng của skill đi qua đây: khóa = sha256(PCM 16 kHz mono float32 + tên model + tham số transcribe) →
 cùng đoạn tiếng + cùng cách nghe thì đọc lại kết quả cũ, KHÔNG nạp model, KHÔNG chạy GPU.
 
-Dùng ở: sm_overlay.py transcribe (subs.py nghe/build, cong1.py large-v3 cả bài, dieu_phoi bat_dau), seg_qa.py isolate
-(kiem_tieng.py --isolate, cong1.py), cut_qa.py (try, try --dao, repeats, listen, medwords).
+Dùng ở: sm_overlay.py transcribe (subs.py nghe/build, dieu_phoi bat_dau), seg_qa.py isolate
+(kiem_tieng.py --isolate), cut_qa.py (try, try --dao, repeats, listen, medwords).
 
   from dem_whisper import MoHinhDem
   m = MoHinhDem("large-v3", nap)          # nap() → WhisperModel, CHỈ gọi khi trượt đệm

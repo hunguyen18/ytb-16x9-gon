@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """enhance — đưa âm lượng giọng nói về chuẩn cho video ĐÃ CẮT. CHẠY ĐÚNG 1 LẦN, ở agent edit, ngay sau bản cắt 4K.
 Hình giữ nguyên (copy, không encode lại). KHÔNG khử ồn, KHÔNG làm đẹp hình (chủ kênh chốt).
-Agent minh họa KHÔNG được chạy lại script này: tiếng đã qua cổng 1 là CHUẨN, các bước sau chỉ chép nguyên.
+Agent minh họa KHÔNG được chạy lại script này: tiếng chủ kênh đã duyệt là CHUẨN, các bước sau chỉ chép nguyên.
 
   python enhance.py <cut.mp4> -o <cut_enh.mp4> [--lufs -14]
 

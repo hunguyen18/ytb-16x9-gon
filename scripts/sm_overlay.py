@@ -1512,7 +1512,7 @@ def cmd_render(a):
         vcodec, enc = ck.encoder(ci, a.preview, a.cpu, mac_vt=_mac_vt)
         if has_audio and not events:
             # ytb-16x9 (sửa 15/11): không SFX → TIẾNG CHÉP NGUYÊN (-c:a copy), không amix/alimiter (từng làm tiếng trễ
-            # 5 ms), không -shortest (từng làm mất khung cuối). Tiếng đã qua cổng 1 là CHUẨN, không được đổi.
+            # 5 ms), không -shortest (từng làm mất khung cuối). Tiếng chủ kênh đã duyệt là CHUẨN, không được đổi.
             run_ff(["-i", str(video), "-filter_complex", f"[0:v]{vf}[v]", "-map", "[v]", "-map", "0:a",
                     *enc, "-c:a", "copy", "-movflags", "+faststart", str(out)], tmp)
         else:

@@ -5,7 +5,7 @@ Lệnh:
   analyze <video> <words.json> -o <work>     dò khoảng lặng (âm thanh thật), chia câu → chunks.txt / chunks.json,
                                              dò khuôn mặt suốt video → face.json
   plan    <work>/cut.json                    in danh sách đoạn sẽ giữ (sau khi gộp đoạn < 2s) để duyệt
-  render  <video> <work>/cut.json -o <work> [--preview] [--audio-only] [--xem-thu]   # --xem-thu: 1080p để soát, 4K sau cổng 1
+  render  <video> <work>/cut.json -o <work> [--preview] [--audio-only] [--xem-thu]   # --xem-thu: 1080p để chủ kênh duyệt, 4K sau duyệt
                                              xuất cut_16x9.mp4 / cut_9x16.mp4 + words_cut.json + segments.json
 
 Quy tắc (chủ kênh chốt):
@@ -339,7 +339,7 @@ def cmd_retext(a):
             c["text"] = " ".join(w["w"] for w in ws)
             words += ws
     # 18/11 (A/B IMG_0166 lỗi 3): KHÔNG ghi đè mất bản large-v3 nguồn — sao lưu 1 lần (không ghi đè sao lưu cũ),
-    # bỏ cụm chữ ảo trên quãng lặng ("Hãy subscribe…") bằng chu_ao dùng chung với subs / cong1.
+    # bỏ cụm chữ ảo trên quãng lặng ("Hãy subscribe…") bằng chu_ao dùng chung với subs.
     if giu_goc:
         print(f"?  giữ chữ large-v3 NGUỒN ở {len(giu_goc)} câu (ngắn < 1 s / số chữ lệch bất thường): {giu_goc[:30]}")
     out = work / (a.out or "src_words.json")
@@ -703,8 +703,7 @@ def cmd_render(a):
     EYE_LINE = float(cut.get("eye_line", EYE_LINE))   # VD 0.27: mặt cao hơn, chữ nhấn nằm dưới cằm
     if "eye_line_base" in cut:                         # đường mắt riêng cho đoạn lẻ (base_zoom)
         EYE_LINES[float(cut.get("base_zoom", 1.0))] = float(cut["eye_line_base"])
-    # 18/11 (A/B lần 2): -o PHẢI được tôn trọng — chot4k --may render vào _work/_4k_may; trước đây -o bị bỏ qua → bản 4K
-    #    ghi đè bản xem thử cổng 1 + words.json + xoá xem_thu.txt → chot4k từ chối (mã 1).
+    # 18/11: -o PHẢI được tôn trọng — trước đây -o bị bỏ qua → bản 4K ghi đè bản xem thử + words.json + xoá xem_thu.txt.
     work = Path(a.out) if getattr(a, "out", None) else Path(cut["_dir"])
     work.mkdir(parents=True, exist_ok=True)
     segs, _ = build_segments(cut)
@@ -732,7 +731,7 @@ def cmd_render(a):
     aspects = ["16x9"]               # ytb-16x9: chỉ bản ngang (chủ kênh chốt 2026-11-13)
     if sh > sw:
         print("!! nguồn quay DỌC — skill ytb-16x9 chỉ làm video ngang → hỏi lại chủ kênh")
-    xt = getattr(a, "xem_thu", False)   # 17/11: bản XEM THỬ 1080p cho vòng sửa + cổng 1; 4K chỉ render sau cổng 1 (chot4k.py)
+    xt = getattr(a, "xem_thu", False)   # bản XEM THỬ 1080p cho vòng sửa + duyệt; 4K chỉ render sau khi chủ kênh duyệt (chot4k.py)
     sizes = {"16x9": (1920, 1080) if (a.preview or xt) else (sw, sh),
              "9x16": (1080, 1920) if a.preview else (2160, 3840)}
     tag = "_preview" if a.preview else ""
@@ -814,12 +813,12 @@ def cmd_render(a):
 
     off = write_words(cut, segs, work)
     if xt:
-        (work / "xem_thu.txt").write_text("cut_16x9.mp4 hiện là BẢN XEM THỬ 1920x1080 (không giao). 4K: chot4k.py sau cổng 1\n",
+        (work / "xem_thu.txt").write_text("cut_16x9.mp4 hiện là BẢN XEM THỬ 1920x1080 (không giao). 4K: chot4k.py sau khi chủ kênh duyệt\n",
                                           encoding="utf-8")
     elif not a.preview:
         (work / "xem_thu.txt").unlink(missing_ok=True)
     print(f"Xong: {len(segs)} đoạn, {off:.1f}s → " + ", ".join(str(work / f'cut_{x}{tag}.mp4') for x in aspects)
-          + ("  [BẢN XEM THỬ 1080p — 4K render bằng chot4k.py SAU khi cổng 1 đạt]" if xt else ""))
+          + ("  [BẢN XEM THỬ 1080p — 4K render bằng chot4k.py SAU khi chủ kênh duyệt]" if xt else ""))
     print(f"Sub đã dời mốc → {work / 'words.json'}")
 
 
@@ -883,7 +882,7 @@ def main():
     p.add_argument("--aspect", default="16x9", choices=["16x9"], help="ytb-16x9: chỉ xuất khung ngang")
     p.add_argument("--preview", action="store_true")
     p.add_argument("--xem-thu", action="store_true",
-                   help="bản xem thử 1920x1080 chất lượng thường → cut_16x9.mp4 + xem_thu.txt (vòng sửa + cổng 1; 17/11)")
+                   help="bản xem thử 1920x1080 chất lượng thường → cut_16x9.mp4 + xem_thu.txt (vòng sửa + chủ kênh duyệt)")
     p.add_argument("--audio-only", action="store_true",
                    help="vòng sửa cắt: chỉ xuất tiếng (+ khung đen) cho QA, không render hình")
     p.set_defaults(f=cmd_render)

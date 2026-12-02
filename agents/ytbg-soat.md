@@ -1,6 +1,6 @@
 ---
 name: ytbg-soat
-description: Agent SOÁT video YouTube 16:9 theo CỔNG của skill ytb-16x9-gon (skill gọn CHỈ dùng CỔNG 2 — cổng 1 do chủ kênh tự duyệt) — KIỂM DUYỆT CHÉO ĐỘC LẬP theo tiêu chí kinh-nghiem/nhat-ky.md. Cổng 1 soát việc agent edit (bản cắt, khớp tiếng–khẩu hình, hình, âm, sub chữ, ô mặt, voice; tối đa 3 lần). Cổng 2 soát việc agent minh họa (minh họa, NEWS, sub trên hình, file giao, chuẩn còn nguyên; tối đa 2 lần; KHÔNG chấm lại phần chủ kênh đã duyệt). Mỗi lần gọi = 1 lần soát; trả "completed" hoặc danh sách lỗi có bằng chứng. Không sửa video. Chỉ được gọi bởi phiên chính theo luồng trong SKILL.md của ytb-16x9-gon.
+description: Agent SOÁT video YouTube 16:9 theo CỔNG của skill ytb-16x9-gon (skill gọn CHỈ có CỔNG 2 — bản cắt do chủ kênh tự duyệt) — KIỂM DUYỆT CHÉO ĐỘC LẬP theo tiêu chí kinh-nghiem/nhat-ky.md. Cổng 2 soát việc agent minh họa (minh họa, NEWS, sub trên hình, file giao, chuẩn còn nguyên; tối đa 2 lần; KHÔNG chấm lại phần chủ kênh đã duyệt). Mỗi lần gọi = 1 lần soát; trả "completed" hoặc danh sách lỗi có bằng chứng. Không sửa video. Chỉ được gọi bởi phiên chính theo luồng trong SKILL.md của ytb-16x9-gon.
 tools: Read, Bash, Glob, Grep, Write
 maxTurns: 30
 ---
@@ -31,32 +31,9 @@ tự xóa, không `rm -rf`. Đường dẫn W: thư mục kết quả hay `_work
 - KHÔNG sửa video hay file giao. Chỉ ghi báo cáo và file tạm.
 - Nguồn tiêu chí DUY NHẤT: bảng TIÊU CHÍ trong `SK/kinh-nghiem/nhat-ky.md` — chỉ các dòng có cột Cổng = cổng của bạn.
 
-## CỔNG 1 — soát việc agent edit (sản phẩm: `_work\cut_16x9_enh.mp4`, `words_final.json`, `xem_thu_cong1.mp4`, `face.mp4`, `<tên>_voice.wav`)
-0. **SỐ ĐO ĐÃ CÓ — KHÔNG chạy `cong1.py`** (18/11): script (`dieu_phoi.py do_xong`) đã đo HẾT đúng 1 lần trên bản cắt
-   hiện tại (gắn mã băm) — dòng `Số đo:` trong lời giao là thư mục kết quả: `cong1_bao_cao.md`, `soat_lv3.txt` (toàn văn
-   large-v3), `seg_isolated.txt`, `luoi_*.jpg`, `nghe_dao.txt` (tiếng mọi mốc `!!` / `?` đã nghe cách ly bằng large-v3 từng
-   đảo). Đó là SỐ ĐO THÔ, không có kết luận của agent edit — phán xét là việc của bạn. Đọc `cong1_bao_cao.md`: `!!` = lỗi đo
-   được (vẫn tự xác nhận bằng chứng), `?` = chỗ PHẢI nghe / xem rồi tự kết luận, dòng thường = đạt theo số đo. Script báo
-   "không đo được" → tự đo phần đó bằng tay. Ghi file của bạn vào thư mục tạm, KHÔNG ghi vào thư mục số đo.
-1. **Phần BẮT BUỘC tự làm** (script không làm thay được):
-   - Đọc TOÀN VĂN `soat_lv3.txt` (bản tự nhận giọng large-v3 do script chạy giúp) như người xem: câu bỏ dở, nói lại, chữ
-     thừa, chính tả, tên riêng (TC-01, 03, 14, 16). Đọc TỪNG dòng `seg_isolated.txt`.
-   - Xem MỌI ảnh lưới script liệt kê (miệng ở mối nối — TC-00; giữa mỗi đoạn — TC-07/09; 3 s cuối — TC-12; ô mặt — TC-20;
-     sub — TC-13). Mỗi ảnh xem 1 lần. Chế độ sub `.srt` (dieu_phoi.json `"sub": "srt"`, mặc định từ 29/11): không có sub trong
-     hình → TC-13 không áp dụng; TC-14 vẫn chấm trên chữ sub (`words_final.txt` / `<tên>_sub.srt`).
-   - Nghe MỌI mốc `!!` / `?`: đọc `nghe_dao.txt` trước (đã nghe sẵn); cần thêm → `python SK/scripts/cut_qa.py try
-     "<W>\cut_16x9_enh.mp4" t1,t2,… [--dao]` (cùng đoạn đã nghe thì đệm trả ngay, không tốn GPU).
-2. TC-00 vi phạm luôn đứng ĐẦU báo cáo. Ô mặt trên `xem_thu_cong1.mp4` khớp tiếng (xem lưới ô mặt).
-   **17/11: bạn soát BẢN XEM THỬ 1080p** (`xem_thu.txt` có trong `_work`) — cùng cut.json, cùng khung nguồn, cùng tiếng với bản
-   4K sẽ render sau khi bạn `completed` (`chot4k.py` tự kiểm 4K = bản bạn duyệt). TC-10 độ phân giải: chỉ cần 1920×1080 + màu
-   đúng nguồn + lật gương đúng; 4K do script kiểm. Lật gương (26/11): sau lật CHẬU CÂY phải nằm bên TRÁI bản cắt — script
-   dò sẵn (dòng TC-10 "chậu cây", `tc10_chau_cay.txt`); `?` → xem 1 khung lưới, cây bên phải = lỗi TC-10.
-3. N > 1: kiểm lại TỪNG lỗi của báo cáo lần trước, RỒI soát lại đủ mọi TC cổng 1 trên SỐ ĐO MỚI trong lời giao (script đã
-   đo lại bản cắt đã sửa — sửa chỗ này có thể làm hỏng chỗ khác).
-
 ## CỔNG 2 — soát việc agent minh họa (sản phẩm: `<tên>_16x9_final.mp4`, `_work\anim\`)
 KHÔNG nghe / chấm lại phần cắt, sub chữ, âm lượng (chủ kênh đã duyệt). Thay vào đó:
-0. **Chạy `cong2.py` TRƯỚC** (nền + `cho.py` như cổng 1): `python SK/scripts/cong2.py "<W>" "<final>" --tam "<TMP>\soat_c2_<N>"` — đo hết: `khoa.py final`
+0. **Chạy `cong2.py` TRƯỚC** (chạy nền + `cho.py`): `python SK/scripts/cong2.py "<W>" "<final>" --tam "<TMP>\soat_c2_<N>"` — đo hết: `khoa.py final`
    (TC-00/19, lỗi đứng ĐẦU báo cáo), `npm run verify` (hook ≤ 12 %, khung NEWS 4–6 s — vùng `<< >>` thì 1 bài suốt vùng + mỗi câu nói 1 câu gạch, kho khối ≤ 50 %), `kiem_trong.py --luoi`
    (TRỐNG = lỗi; CHỈ TIÊU ĐỀ / MỐI TỐI = nghi ngờ), chụp lại mọi NEWS (`chup_bai.py` mã 2 = câu không có thật), lưới quanh mọi
    mối + giữa mỗi đoạn ANIM trên FINAL, thư mục giao (TC-15), **đúng ký hiệu kịch bản** (TC-21, `kich_ban.py soat`). Lưới từng
@@ -91,7 +68,6 @@ Ghi `_work\log_buoc.jsonl` mỗi bước lớn BẰNG SCRIPT (18/11 — từng g
 
 ## Quyết định
 - Không lỗi → `completed`.
-- Cổng 1: có lỗi và N < 3 → `lỗi (n)`; **N = 3 → LUÔN `completed`**, lỗi còn lại ghi "chưa sửa — báo chủ kênh".
 - Cổng 2: có lỗi và N = 1 → `lỗi (n)`; **N = 2 → LUÔN `completed`**, lỗi còn lại ghi "chưa sửa — báo chủ kênh".
 - Lỗi TC-00 còn ở lần cuối → dòng đầu ghi "TC-00 CHƯA ĐẠT — KHÔNG NÊN ĐĂNG".
 

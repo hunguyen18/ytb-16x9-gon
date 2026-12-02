@@ -7,7 +7,7 @@ Không qua minh họa / chặng C: Remotion dựng thẻ trên nền TRONG SUỐ
   python the_phu.py tao    <W>                 # gióng kịch bản (kich_ban.py gioi) → đoạn THE → chữ khóa → dò mặt → the_phu.json
   python the_phu.py render <W>                 # mỗi đoạn → _the/<id>.mov (ProRes 4444 alpha, 4K = --scale 2)
   python the_phu.py ghep   <W> <vào> <ra>      # phủ các .mov lên <vào> theo SỐ KHUNG → <ra> + tự kiểm + the_luoi.jpg
-  python the_phu.py tat_ca <W> <vào> <ra>      # cả 3 bước (dieu_phoi sau_cong1 gọi, trước khi phủ sub)
+  python the_phu.py tat_ca <W> <vào> <ra>      # cả 3 bước (dieu_phoi duyet gọi, trước khi phủ sub)
 
 Chữ khóa → ô biểu tượng (lấy lần nói CUỐI của mỗi loại trong đoạn — "thông tin mình chia sẻ" trước lời kêu gọi không tính):
   like · subscribe / sub / đăng ký · chia sẻ / share · chuông / thông báo · bình luận / comment.

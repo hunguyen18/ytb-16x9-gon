@@ -41,7 +41,7 @@ const T_ALL = Date.now();
   fs.mkdirSync(T, { recursive: true });
   console.log(`thư mục tạm: ${T}`);
 }
-// Luồng 16/11: agent minh họa làm SONG SONG cổng 1 nhưng KHÔNG được render (kể cả nháp) trước khi gói khóa.
+// Agent minh họa làm GĐ1 SỚM (trước khi chủ kênh duyệt) nhưng KHÔNG được render 4K / nháp chặng C trước khi gói khóa.
 // 02/12 NGOẠI LỆ: `--nhap --storyboard` (scripts/storyboard.py, chủ kênh duyệt storyboard CÙNG bản cắt) được chạy trên gói
 // CHƯA khóa — chỉ là ảnh xem trước 1080p, không vào thành phẩm; không kiểm đè (kiểm đè chạy lại ở nháp sau khóa).
 const SB = process.argv.includes("--storyboard") && process.argv.includes("--nhap");

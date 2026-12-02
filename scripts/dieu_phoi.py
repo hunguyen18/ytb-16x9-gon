@@ -1,76 +1,41 @@
 #!/usr/bin/env python3
-r"""[ytb-16x9-gon] LUỒNG GỌN (02/12 — storyboard duyệt CÙNG bản cắt):
-  bat_dau → ytbg-edit → sau_edit → (cảnh có minh họa) ytbg-minh-hoa GĐ1 SỚM → [news] → storyboard (GỬI CHỦ KÊNH: bản cắt +
-  trang storyboard) → gop_y_chung --file (CẮT → agent edit · STORYBOARD → agent minh họa · CHỮ → chu.json) → … → storyboard
-  | duyet (4K + khóa gói) → chang_c → sau_mh2 (cổng 2) → ket_thuc.   Cảnh KHÔNG minh họa: sau_edit gửi bản cắt như cũ.
-  python dieu_phoi.py storyboard  <O> [--canh b03,b07]   # (NỀN) dời mốc nếu bản cắt đổi → verify → nháp 1080p → trang HTML
+r"""dieu_phoi — [ytb-16x9-gon] ĐIỀU PHỐI LUỒNG GỌN: MỖI RANH GIỚI = 1 LỆNH. Phiên chính chỉ chạy lệnh này rồi gửi NGUYÊN VĂN lời giao
+nó in ra — không tự ghép lời giao, không tự chạy script chặng. Skill gọn KHÔNG có cổng soát bản cắt: chủ kênh tự duyệt.
+
+LUỒNG: bat_dau → ytbg-edit → sau_edit → (cảnh có minh họa) ytbg-minh-hoa GĐ1 SỚM → [news] → storyboard (GỬI CHỦ KÊNH bản cắt +
+  trang storyboard) → góp ý: gop_y_chung / gop_y / gop_y_sb / sua_chu → … → storyboard | "duyệt": duyet (4K + khóa gói) →
+  chang_c (nháp → ytbg-sua-canh → 4K → ghép → final) → sau_mh2 (cổng 2, ytbg-soat) → ket_thuc. Cảnh KHÔNG minh họa: sau_edit gửi
+  bản cắt → duyet → final → ket_thuc. Bản cắt CapCut của chủ kênh: nhan_capcut.py → chang_b --tu enhance → sau_edit.
+
+  python dieu_phoi.py bat_dau   --tuan <thư mục tuần> --canh NN | --video <V>   [--loai A|B|C|V] [--voice <voice riêng>]
+                                [--ten-rieng "…"] [--yeu-cau "…"] [--kich-ban <.docx>] [--cho-kich-ban] [--khong-minh-hoa]
+                                [--bo-nhan-giong] [--sub-in] [--phong-cach a,b,c] [--bo-qua-thieu]
+  python dieu_phoi.py sau_edit  <O>     # agent edit trả CHỜ CHỦ KÊNH DUYỆT → kiểm gói → GĐ1 sớm / storyboard / khối GỬI CHỦ KÊNH
+  python dieu_phoi.py news      <O>     # GĐ1 ghi news_can_nguon.json → lời giao ytbg-news MỚI
+  python dieu_phoi.py storyboard <O> [--canh b03,b07]   # (NỀN) dời mốc nếu bản cắt đổi → verify → nháp 1080p → trang duyệt
   python dieu_phoi.py gop_y_chung <O> --file <khối dán từ trang>   # chia góp ý CẮT / STORYBOARD / CHỮ
-  python dieu_phoi.py gop_y_sb    <O> --noi-dung "b05: … | b07: …" # góp ý hình viết tay → agent minh họa GĐ1
-  python dieu_phoi.py sua_chu     <O> --noi-dung "b03.tieu_de = …" | --file <f>   # đổi CHỮ TRÊN HÌNH, không agent
-  python dieu_phoi.py trang_thai  --tuan <thư mục tuần> | <O>   # bảng mọi cảnh: mốc · ai giữ việc · lệnh kế tiếp
-Bước nặng (nhận giọng, chặng B, chot4k, storyboard, chặng C) xếp HÀNG ĐỢI chung máy (hang_doi.py) — nhiều cảnh chạy song song an toàn.
-Mốc do_xong / may_4k / sau_cong1 / sua_nhanh / can_edit ĐÃ BỎ (dòng mô tả cũ bên dưới giữ để tra cứu).
-
-dieu_phoi — MỖI RANH GIỚI CỦA LUỒNG = 1 LỆNH (chốt 17/11). Phiên chính (phiên CHẠY) chỉ gọi lệnh này rồi gửi đúng lời giao
-nó in ra — không tự ghép lời giao, không tự chạy script chặng, không chép nhận định của agent sang cổng.
-
-  python dieu_phoi.py bat_dau   --video <V> [--loai A|B|C|V] [--voice <voice riêng>] [--ten-rieng "…"] [--yeu-cau "…"]
-                                [--kich-ban <.docx>] [--cho-kich-ban] [--khong-minh-hoa] [--bo-nhan-giong] [--lat co|khong]
-                                [--sub-in] [--khong-duyet]
-                                # 29/11: mặc định sub ra <tên>_sub.srt (KHÔNG in hình) — --sub-in để in như cũ; loại A/V mặc
-                                #   định DỪNG CHỜ CHỦ KÊNH DUYỆT bản cắt sau cổng 1 (duyet / sua_nhanh) — --khong-duyet để bỏ
-                                # loại A (26/11): chau_cay.py dò CHẬU CÂY trên nguồn → cây PHẢI = lật, cây TRÁI = không lật;
-                                #   không rõ → CẦN HỎI chủ kênh rồi chạy lại bat_dau … --lat co|khong (câu trả lời của chủ kênh)
-                                # --khong-minh-hoa (loại A): cả video giữ mặt TOÀN KHUNG + sub, không minh họa → sau_cong1
-                                #   chot4k + phủ sub lên bản cắt 4K = final → ket_thuc (không GĐ1 / chặng C / cổng 2)
-                                # --cho-kich-ban: video nói KHÔNG kịch bản, chủ kênh chỉ định ký hiệu SAU khi duyệt bản cắt →
-                                #   sau_edit KHÔNG giao GĐ1; GĐ1 do lệnh kich_ban giao
-  python dieu_phoi.py sau_edit  <O>     # edit / sửa cắt vừa trả CHỜ CỔNG 1 → kiểm file + xu_ly_cho_ngat.json (9b) → (lần đầu) GĐ1
-  python dieu_phoi.py do_xong   <O>     # (NỀN) script đo cổng 1 ĐÚNG 1 LẦN / mã băm → "!!" → ytbg-sua-cat MỚI, hoặc lời giao cổng 1
-  python dieu_phoi.py may_4k    <O>     # (NỀN, cùng lúc cổng 1) render 4K "ăn may" vào _work/_4k_may (cổng đòi sửa → bỏ)
-  python dieu_phoi.py news      <O>     # GĐ1 ghi news_can_nguon.json (NEWS không có link) → lời giao agent ytbg-news MỚI
-  python dieu_phoi.py sau_cong1 <O>     # agent soát cổng 1 vừa trả (lỗi → ytbg-sua-cat MỚI; completed → [CHỜ CHỦ KÊNH DUYỆT] →
-                                        #   chot4k + khóa gói)
-  python dieu_phoi.py duyet     <O>     # (29/11) chủ kênh "duyệt" bản xem thử → chot4k + khóa gói (NỀN)
-  python dieu_phoi.py sua_nhanh <O> --noi-dung "…" [--thu]   # (29/11, NỀN) góp ý ở bước duyệt: `m:ss bỏ "chữ"` / `m:ss-m:ss bỏ`
-                                        #   → script tự cắt + chang_b + do_xong → sạch: chủ kênh duyệt lại; ý khác → ytbg-sua-cat
-                                        #   MỚI · --thu: chỉ in sẽ cắt gì
-  python dieu_phoi.py hoc       <O> --noi-dung "…"   # (29/11) việc phải sửa SKILL → kinh-nghiem/viec_hoc.md (phiên bảo trì)
-  python dieu_phoi.py chang_c   <O>     # (NỀN) CHẶNG C = GĐ2 bằng script: khoa → retime → nháp 1080p → lời giao ytbg-sua-canh
-  python dieu_phoi.py chang_c   <O> --4k [--canh b06]   # (NỀN) sau NHÁP OK: 4K → kiem_trong → ghép → phủ sub → khoa final
-  python dieu_phoi.py chang_c   <O> --4k --chi-ghep     # (NỀN) 4K đã OK, chỉ chạy lại kiem_trong → ghép → phủ sub → khoa final
-  python dieu_phoi.py sau_mh2   <O>     # agent minh họa vừa trả CHỜ CỔNG 2 (lần đầu hoặc sau khi sửa)
-  python dieu_phoi.py ket_thuc  <O>     # agent soát cổng 2 vừa trả (lỗi lần 1 → lời sửa; xong → dọn tạm + bảng chi phí)
-  python dieu_phoi.py gop_y     <O> --noi-dung "…"   # chủ kênh duyệt bản cắt muốn sửa (trước khóa gói) → ytbg-sua-cat MỚI
-                                                    #   → sau_edit mở lại cổng 1 (lần N+1)
-  python dieu_phoi.py kich_ban  <O> --toan-bo 2D|SCREEN|3D|FACE | --file <.docx|.txt>   # nạp kịch bản ký hiệu SAU khi cắt
-                                                    #   (trước chặng C) → kich_ban.json + lời giao minh họa GĐ1
-                                                    #   26/11: chỉ FACE + THẺ <( … )> → KHÔNG GĐ1: sau_cong1 phủ thẻ
-                                                    #   (the_phu.py) + sub lên bản cắt 4K = final → ket_thuc
-  python dieu_phoi.py mo_goi    <O> --ly-do "…" [--minh-hoa] [--giu-cong1]   # (26/11) gói ĐÃ KHÓA / đã giao mà chủ kênh
-                                                    #   muốn sửa cắt / thêm minh họa → cất khoa.json + lịch sử cổng → gop_y
-                                                    #   (cổng 1 đếm lại) · --minh-hoa: bỏ khong_minh_hoa, chờ kich_ban
-  python dieu_phoi.py o_mat     <O> [--goc duoi_phai] [--ti-le 0.85] [--bo-goc 28] [--hien-tu <giây>]   # ô mặt RIÊNG (trước khóa
-                                                    #   gói) → slot_rieng.json + chang_b --tu o_mat → đo + cổng 1 lại
-  python dieu_phoi.py han_muc   [<O>]   # chỉ in 1 dòng % hạn mức (câu "còn bao nhiêu %")
-  python dieu_phoi.py can_edit  <O> --ly-do "…"   # agent sửa cắt trả CẦN EDIT (đổi lần nói) → lời giao agent ytbg-edit MỚI
-  python dieu_phoi.py ghi_cong  <O> --cong 1|2 --lan N --ket-qua "completed|lỗi (n)" [--so-loi n]   # AGENT SOÁT gọi
-  python dieu_phoi.py ghi_tu_kiem <O> --ai edit|sua-cat|mh --loi n --da-sua n                      # AGENT LÀM gọi
-  python dieu_phoi.py gd1_kiem  <O>     # AGENT MINH HỌA GĐ1 gọi làm bước cuối: verify phải sạch (mọi !! là lỗi)
-  (agent KHÔNG tự sửa kiem-duyet.json / dieu_phoi.json — chỉ qua 3 lệnh trên)
-  python dieu_phoi.py chi_phi   <O>     # LỆNH CUỐI của phiên chạy: bảng chi phí từ lượt đầu phiên chạy tới giờ (mọi phiên)
-  (mọi lệnh) thêm `--that <% khung 5 giờ> <% tuần>` = số thật của app (get_usage) → % in ra = số app + tăng ước.
-<O> = thư mục kết quả (hoặc _work). Mỗi lệnh:
-  1. KIỂM điều kiện chuyển mốc (kiem-duyet.json, xem_thu.txt, khoa.json, file giao) — sai thì TỪ CHỐI (mã 2), không làm gì;
-  2. chạy script chặng (bat_dau: thư mục, tạm tuần, kịch bản, nhận giọng nguồn · sau_edit: chụp NEWS từ link kịch bản ·
-     do_xong: cong1.py + nghe cách ly mốc ? (1 lần / mã băm) · may_4k: chot4k --may · sau_cong1: chot4k.py (dùng bản ăn may
-     nếu hợp lệ) + khoa.py tao + lời giao GĐ2 cho agent MỚI · sau_mh2: khoa.py final · ket_thuc: don_tam.py don + bảng chi phí);
-  3. ghi `_work\log_phien.jsonl` (mốc, giờ, kết quả, % hạn mức);
-  4. in LỜI GIAO MẪU cho agent kế tiếp (đường dẫn + loại nguồn + lần soát + báo cáo soát trước) — KHÔNG có trường nào để
-     chép nhận định / lời kể của agent làm sang cổng (độc lập);
-  5. in 1 dòng `% khung 5 giờ · % tuần · quy đổi khoảng vừa qua` (han_muc.py, cộng MỌI phiên).
-Việc dài (nhận giọng nguồn ~1', chot4k ~8–10') → phiên chính chạy lệnh này bằng run_in_background rồi đọc kết quả 1 lần.
-Mã thoát: 0 = xong, in lời giao · 1 = script chặng báo lỗi (!!) → DỪNG, báo chủ kênh · 2 = từ chối (sai mốc / thiếu file).
+  python dieu_phoi.py gop_y     <O> --noi-dung "…"     # góp ý bản cắt (trước khóa gói) → agent edit sửa → sau_edit
+  python dieu_phoi.py gop_y_sb  <O> --noi-dung "b05: … | b07: …"   # góp ý hình → agent minh họa GĐ1 sửa
+  python dieu_phoi.py sua_chu   <O> --noi-dung "b03.khoa = chữ" | --file <f>   # đổi CHỮ TRÊN HÌNH, không agent
+  python dieu_phoi.py duyet     <O>     # (NỀN) chủ kênh "duyệt" → chot4k (4K 1 lần) + khoa.py tao → chặng C / final
+  python dieu_phoi.py kich_ban  <O> --toan-bo 2D|SCREEN|3D|FACE | --file <.docx|.txt>   # (--cho-kich-ban) nạp ký hiệu sau duyệt
+  python dieu_phoi.py chang_c   <O>     # (NỀN) khoa → retime → nháp 1080p → lời giao ytbg-sua-canh
+  python dieu_phoi.py chang_c   <O> --4k [--canh b06] [--chi-ghep]   # (NỀN) sau NHÁP OK: 4K → kiem_trong → ghép → final
+  python dieu_phoi.py sau_mh2   <O>     # chặng C xong → khoa final + lời giao ytbg-soat (cổng 2)
+  python dieu_phoi.py ket_thuc  <O>     # cổng 2 trả (lỗi lần 1 → lời sửa; xong → 4_thanh_pham + dọn tạm + bảng chi phí)
+  python dieu_phoi.py mo_goi    <O> --ly-do "…" [--minh-hoa] [--giu-cat]   # gói ĐÃ KHÓA mà chủ kênh muốn sửa cắt / thêm minh họa
+  python dieu_phoi.py o_mat     <O> [--goc duoi_phai] [--ti-le 0.85] [--bo-goc 28] [--hien-tu <giây>]   # ô mặt riêng, trước khóa
+  python dieu_phoi.py trang_thai --tuan <thư mục tuần> | <O>   # bảng mọi cảnh: mốc · ai giữ việc · việc kế tiếp
+  python dieu_phoi.py ghi_cong  <O> --cong 2 --lan N --ket-qua "completed|lỗi (n)" [--so-loi n]   # AGENT SOÁT gọi
+  python dieu_phoi.py ghi_tu_kiem <O> --ai edit|mh --loi n --da-sua n                             # AGENT LÀM gọi
+  python dieu_phoi.py gd1_kiem  <O>     # AGENT MINH HỌA gọi cuối GĐ1: verify phải sạch
+  python dieu_phoi.py hoc       <O> --noi-dung "…"   # việc phải sửa SKILL → kinh-nghiem/viec_hoc.md (phiên bảo trì)
+  python dieu_phoi.py don_canh  <O>     # chủ kênh chốt video → xóa file lớn của cảnh (hỏi trước)
+  python dieu_phoi.py han_muc [<O>] · chi_phi <O>     # % hạn mức · bảng chi phí (LỆNH CUỐI của phiên chạy)
+  (mọi lệnh) thêm `--that <% khung 5 giờ> <% tuần>` = số thật của app (get_usage).
+<O> = thư mục cảnh (_may\NN) hoặc _work. Mỗi lệnh: KIỂM điều kiện chuyển mốc (sai → TỪ CHỐI, mã 2) → chạy script chặng → ghi
+_work\log_phien.jsonl → in LỜI GIAO cho agent kế tiếp → in % hạn mức. Bước nặng xếp HÀNG ĐỢI chung máy (hang_doi.py).
+Mã thoát: 0 = xong · 1 = script chặng báo lỗi (!!) → DỪNG, báo chủ kênh · 2 = từ chối (sai mốc / thiếu file).
 """
 import json
 import os
@@ -88,8 +53,8 @@ PY = sys.executable
 sys.path.insert(0, str(S))
 import han_muc  # noqa: E402
 
-MOC = ("bat_dau", "sau_edit", "do_xong", "may_4k", "news", "sau_cong1", "chang_c", "sau_mh2", "ket_thuc", "han_muc", "chi_phi",
-       "can_edit", "ghi_cong", "ghi_tu_kiem", "gd1_kiem", "gop_y", "kich_ban", "o_mat", "mo_goi", "duyet", "sua_nhanh", "hoc", "don_canh",
+MOC = ("bat_dau", "sau_edit", "news", "chang_c", "sau_mh2", "ket_thuc", "han_muc", "chi_phi", "ghi_cong", "ghi_tu_kiem",
+       "gd1_kiem", "gop_y", "kich_ban", "o_mat", "mo_goi", "duyet", "hoc", "don_canh",
        "storyboard", "gop_y_sb", "gop_y_chung", "sua_chu", "trang_thai")
 
 
@@ -135,7 +100,7 @@ def ghi_st(W, st):
 
 def lich_su(W):
     """lịch sử tự kiểm / cổng trong kiem-duyet.json. 18/11 (AB3): agent soát từng ghi kết quả cổng vào khóa RIÊNG ("soat")
-    thay vì mảng "lich_su" → sau_cong1 từ chối. Giờ gom mọi dòng có "cong" + "ket_qua" ở khóa lạ về cuối "lich_su" (ghi lại
+    thay vì mảng "lich_su" → ket_thuc từ chối. Giờ gom mọi dòng có "cong" + "ket_qua" ở khóa lạ về cuối "lich_su" (ghi lại
     file, in cảnh báo) — kết quả vẫn là của agent soát, script chỉ chuyển chỗ."""
     f = W / "kiem-duyet.json"
     if not f.exists():
@@ -201,34 +166,8 @@ def file_giao(O):
     return sorted(O.glob("*_16x9_final.mp4")), sorted(O.glob("*_voice.wav"))
 
 
-# ───────────── lật gương theo CHẬU CÂY (26/11, chủ kênh chốt sau video Memory) ─────────────
-def quyet_lat(V, W, lat=None):
-    """loại A: chau_cay.py dò chậu cây trên khung NGUỒN → (chau_cay.json, dòng lời giao, [câu CẦN HỎI]).
-    cây PHẢI → mirror true · cây TRÁI → mirror false · không rõ → hỏi chủ kênh; `lat` = câu trả lời (co|khong) thắng."""
-    import chau_cay
-    cc = chau_cay.nguon(V, W)
-    lat = (lat or "").lower()
-    if lat in ("co", "khong"):
-        cc.update(mirror=(lat == "co"), nguon_quyet="chủ kênh (--lat)")
-        (Path(W) / "chau_cay.json").write_text(json.dumps(cc, ensure_ascii=False, indent=1), encoding="utf-8")
-    if cc["mirror"] is None:
-        return cc, "", ["!! CẦN HỎI (lật gương): script không thấy rõ chậu cây (cây xanh trong bình trắng) trên khung nguồn — "
-                        "hỏi chủ kênh: chậu cây bên phải (→ lật) hay bên trái (→ không lật)? rồi chạy lại bat_dau … --lat co|khong"]
-    dong = (f" — LẬT GƯƠNG: {'CÓ' if cc['mirror'] else 'KHÔNG'} → cut.json \"mirror\": {str(cc['mirror']).lower()} ("
-            + ("chủ kênh trả lời" if lat in ("co", "khong") else cc["mo_ta"])
-            + "; luật 26/11: cây phải → lật, cây trái → không lật; sau lật cây phải nằm bên TRÁI)")
-    return cc, dong, []
 
 
-def loi_mirror(W, st):
-    """sau_edit: cut.json "mirror" phải đúng quyết định chậu cây của bat_dau (None = không lệch / chưa quyết)."""
-    if st.get("loai") != "A" or st.get("mirror") is None or not (W / "cut.json").exists():
-        return None
-    mj = bool(json.loads((W / "cut.json").read_text(encoding="utf-8")).get("mirror", False))
-    if mj != st["mirror"]:
-        return (f"cut.json \"mirror\": {str(mj).lower()} nhưng bat_dau quyết {str(st['mirror']).lower()} theo chậu cây "
-                f"({W / 'chau_cay.json'}) → sửa cut.json rồi render lại")
-    return None
 
 
 # ───────────── bat_dau ─────────────
@@ -324,7 +263,7 @@ def bat_dau():
     st = {"video": str(V), "loai": loai, "tmp": m[1].replace("\\\\", "\\") if m else "", "export": exp, "voice": arg("--voice") or (nl or {}).get("voice"),
           "ten_rieng": arg("--ten-rieng"), "yeu_cau": arg("--yeu-cau"), "cho_kich_ban": "--cho-kich-ban" in sys.argv, "khong_minh_hoa": "--khong-minh-hoa" in sys.argv,
           # 29/11 (chủ kênh chốt): sub ra file .srt (không in hình) trừ khi --sub-in; loại A/V dừng chờ chủ kênh DUYỆT bản
-          # cắt sau cổng 1 (trước khóa gói / minh họa) trừ khi --khong-duyet
+          # cắt trước khi khóa gói / render 4K
           "sub": "in" if "--sub-in" in sys.argv else "srt",
           # 02/12: phong cách minh họa (thư viện remotion/phong_cach/<tên>/ — `phong_cach.py ds`); mặc định claude-toi
           # 02/12 (chủ kênh): mặc định BỘ 3 phong cách xen kẽ theo cụm ý — so-tay-ho-phach (dạy, đầu bộ: SCREEN / NEWS dùng) ·
@@ -426,13 +365,13 @@ def bat_dau():
     print(line)
 
 
-# ───────────── đo cổng 1: 1 lần, do script, gắn mã băm (bước 4, 18/11) ─────────────
+# ───────────── mã băm bản cắt (duyệt / storyboard gắn với ĐÚNG bản cắt) ─────────────
 DO_FILES = ("cut.json", "segments.json", "words_final.json", "cut_16x9_enh.mp4", "xem_thu_cong1.mp4", "face.mp4",
             "face_crop.json", "slot.json", "plan.json")
 
 
 def ma_do(W):
-    """MÃ BĂM của mọi thứ phép đo cổng 1 đọc (bản cắt + sub + ô mặt + voice). Đổi → đo lại. File > 8 MB: cỡ + 4 MB đầu +
+    """MÃ BĂM của gói bản cắt (bản cắt + sub + ô mặt + voice) — duyệt / storyboard gắn với mã này; đổi → phải gửi lại. File > 8 MB: cỡ + 4 MB đầu +
     4 MB cuối (nhanh; mọi lần render lại đều đổi); file nhỏ: cả nội dung."""
     import hashlib
     h = hashlib.sha256()
@@ -449,60 +388,17 @@ def ma_do(W):
     return h.hexdigest()[:12]
 
 
-def thu_muc_do(W, ma):
-    return W / "do_cong1" / ma
 
 
-# ───────────── agent sửa cắt nhỏ (18/11, review lần 2 mục 2) ─────────────
-def loi_giao_sua_cat(W, st, nguon, viec):
-    """Sửa sau số đo !! / sau cổng 1 = agent ytbg-sua-cat MỚI (khung ~10k, không lịch sử) — KHÔNG SendMessage agent edit cũ
-    (AB3: gọi tiếp edit sau 336 s → ghi lại đệm 148k + mang ngữ cảnh ~150k ≈ 6 điểm)."""
-    O = W.parent
-    loi_giao("agent ytbg-sua-cat MỚI (subagent_type: ytbg-sua-cat) — SỬA BẢN CẮT NHỎ", [
-        f"Thư mục kết quả: {O}",
-        f"Video gốc: {st['video']}",
-        f"Lệnh tạm: {st['export']}",
-        f"Chỉ định: {nguon}",
-        f"Việc: {viec}",
-        f"Bản cắt: {W / 'cut.json'} (_notes = lý do của lần cắt trước) · chỗ ngắt: {W / 'xu_ly_cho_ngat.json'}",
-        "Trả: CHỜ CỔNG 1 (đã chạy chang_b.py + ghi_tu_kiem) hoặc CẦN EDIT: <mốc — vì sao phải đổi lần nói>. Báo cáo ≤ 2 KB.",
-    ])
-    print(f"Trả CHỜ CỔNG 1 → python dieu_phoi.py sau_edit \"{O}\"  ·  trả CẦN EDIT → python dieu_phoi.py can_edit \"{O}\" "
-          "--ly-do \"<nguyên văn dòng CẦN EDIT>\"")
 
 
-def can_edit(W):
-    """agent sửa cắt trả CẦN EDIT (phải đổi LẦN NÓI) → lời giao agent ytbg-edit MỚI (Việc 3) — không SendMessage agent cũ."""
-    O = W.parent
-    st = doc_st(W)
-    ly = arg("--ly-do", "")
-    if not ly:
-        tu_choi("cần --ly-do \"<nguyên văn dòng CẦN EDIT của agent sửa cắt>\"")
-    ls = lich_su(W)
-    c1 = cong(ls, 1)
-    bc = W / f"soat_c1_lan_{c1[-1]['soat']}.md" if c1 else None
-    d = st.get("do") or {}
-    so_do = W / "do_cong1" / d["ma"] / "cong1_bao_cao.md" if d.get("ma") else None
-    log(W, "can_edit", ly[:200])
-    loi_giao("agent ytbg-edit MỚI (subagent_type: ytbg-edit) — VIỆC 3: ĐỔI LẦN NÓI theo chỉ định", [
-        f"Video gốc: {st['video']}",
-        f"Thư mục kết quả: {O}",
-        f"Lệnh tạm: {st['export']}",
-        f"Loại nguồn: {st['loai']}" + (f" — mirror: {str(st['mirror']).lower()} (chau_cay.json, giữ nguyên)" if st.get("mirror") is not None else ""),
-        "Bản cắt đã có (KHÔNG làm lại từ đầu): cut.json + _notes, src_words.json, xu_ly_cho_ngat.json — chỉ đổi lần nói ở mốc được chỉ.",
-        f"Chỉ định (agent sửa cắt): {ly}",
-        "Báo cáo nguồn: " + " · ".join(str(x) for x in (bc, so_do) if x and x.exists()),
-        "Xong: chang_b.py → ghi_tu_kiem → trả CHỜ CỔNG 1.",
-    ])
-    print(f"Sau khi edit trả → python dieu_phoi.py sau_edit \"{O}\"")
-    print(han_muc.mot_dong()[0])
 
 
 def ghi_cong(W):
     """(mục 8) agent soát KHÔNG tự sửa kiem-duyet.json: ghi kết quả cổng bằng lệnh này (AB3: ghi nhầm khóa 'soat')."""
     c, N, kq = arg("--cong"), arg("--lan"), arg("--ket-qua", "")
-    if c not in ("1", "2") or not (N or "").isdigit():
-        tu_choi("cần --cong 1|2 --lan N --ket-qua \"completed\"|\"lỗi (n)\" [--so-loi n]")
+    if c != "2" or not (N or "").isdigit():
+        tu_choi("cần --cong 2 --lan N --ket-qua \"completed\"|\"lỗi (n)\" [--so-loi n] (skill gọn chỉ có cổng 2)")
     if not (kq.startswith("completed") or kq.startswith("lỗi")):
         tu_choi("--ket-qua phải bắt đầu bằng 'completed' hoặc 'lỗi'")
     ls = lich_su(W)
@@ -521,16 +417,16 @@ def ghi_cong(W):
 
 
 def ghi_tu_kiem(W):
-    """agent edit / sửa cắt / minh họa ghi lần tự kiểm bằng lệnh này (không sửa JSON tay)."""
+    """agent edit / minh họa ghi lần tự kiểm bằng lệnh này (không sửa JSON tay)."""
     ai = arg("--ai", "")
-    if ai not in ("edit", "sua-cat", "mh"):
-        tu_choi("cần --ai edit|sua-cat|mh --loi n --da-sua n")
+    if ai not in ("edit", "mh"):
+        tu_choi("cần --ai edit|mh --loi n --da-sua n")
     f = W / "kiem-duyet.json"
     d = json.loads(f.read_text(encoding="utf-8"))
     ls = d.setdefault("lich_su", [])
     khoa = "tu_kiem_mh" if ai == "mh" else "tu_kiem_edit"
     k = sum(1 for x in ls if khoa in x) + 1
-    bc = W / ({"edit": f"tu_kiem_edit_{k}.md", "sua-cat": f"sua_cat_{k}.md", "mh": f"tu_kiem_mh_{k}.md"}[ai])
+    bc = W / ({"edit": f"tu_kiem_edit_{k}.md", "mh": f"tu_kiem_mh_{k}.md"}[ai])
     if ai != "mh" and not bc.exists():
         tu_choi(f"chưa có {bc.name} (bảng Mã | đạt/lỗi | bằng chứng | đã sửa) — ghi file trước")
     if ai != "mh" and (W / "chang_b.json").exists():
@@ -608,7 +504,7 @@ def _loi_giao_gd1(W, st, tin, som=False):
         ("Giai đoạn 1 SỚM (02/12): bản cắt CHƯA duyệt / chưa khóa — gói hiện tại (bản xem thử 1080p) dùng để viết kịch bản minh "
          "họa + code cảnh; chủ kênh sẽ duyệt bản cắt và STORYBOARD (ảnh nháp từng cảnh) CÙNG LÚC. Chạy `anim.py prep <W> --som`. "
          if som else
-         "Giai đoạn 1: chủ kênh đã duyệt bản cắt (thay cổng 1), gói bàn giao ĐÃ KHÓA (khoa.json) là CHUẨN. ")
+         "Giai đoạn 1: chủ kênh đã duyệt bản cắt, gói bàn giao ĐÃ KHÓA (khoa.json) là CHUẨN. ")
         + "Giữ nguyên luật ký hiệu kịch bản (// \\\\ · [[ ]] · (( )) · << >> · <( )>). Đọc luật, kịch bản, code cảnh, verify — KHÔNG "
         "render (storyboard do phiên chính chạy bằng script), KHÔNG nhận giọng. MỌI chữ hiện trên hình qua chu(ID, \"khoa\", "
         "\"…\") (verify báo !! CHU). → ghi _work\\ban_giao_gd1.md → gd1_kiem → trả CHỜ KHÓA GÓI.",
@@ -705,7 +601,7 @@ def kich_ban_sau(W):
 
 def _chi_the(W, st, k):
     """26/11 (chủ kênh): kịch bản chỉ có FACE + THẺ <( … )> = mặt TOÀN KHUNG cả video, đoạn THẺ thêm thẻ sticker 2D bên
-    phải ngang đỉnh đầu → KHÔNG GĐ1 / chặng C / cổng 2: sau_cong1 = chot4k → the_phu.py (phủ thẻ) → phủ sub → khoa final.
+    phải ngang đỉnh đầu → KHÔNG GĐ1 / chặng C / cổng 2: duyet = chot4k → the_phu.py (phủ thẻ) → phủ sub → khoa final.
     Trộn THẺ với 2D / SCREEN / 3D / NEWS: chưa hỗ trợ → từ chối (hỏi chủ kênh bỏ bớt một kiểu). → True nếu đã xử lý."""
     loai = {c.get("loai", "FACE") for c in k["cau"]}
     if "THE" not in loai:
@@ -733,8 +629,8 @@ def _chi_the(W, st, k):
 
 # ───────────── gop_y: chủ kênh duyệt bản cắt và muốn sửa (20/11) ─────────────
 def gop_y(W):
-    """Chủ kênh xem bản cắt (thường sau cổng 1 completed, trước khóa gói) và muốn sửa cắt → ghi nguyên văn vào gop_y.md +
-    lời giao ytbg-sua-cat MỚI; cho phép sau_edit mở lại cổng 1 (lần N+1) sau khi agent sửa cắt ghi tự kiểm."""
+    """Chủ kênh xem bản cắt (trước khóa gói) và muốn sửa cắt → ghi nguyên văn vào gop_y.md + lời giao cho agent edit (sửa
+    đúng góp ý) → agent trả → sau_edit gửi lại chủ kênh."""
     st = doc_st(W)
     nd = arg("--noi-dung")
     if not nd:
@@ -744,7 +640,7 @@ def gop_y(W):
     with open(W / "gop_y.md", "a", encoding="utf-8") as fp:
         fp.write(f"\n## {datetime.now():%d/%m/%Y %H:%M} — chủ kênh góp ý bản cắt (mã {(st.get('do') or {}).get('ma', '?')})\n"
                  f"- Nguyên văn: \"{nd}\"\n")
-    if st.get("cho_duyet"):              # 29/11: góp ý ở bước duyệt → sửa xong, số đo sạch thì về chủ kênh (không cổng 1 agent)
+    if st.get("cho_duyet"):              # góp ý ở bước duyệt → sửa xong thì về chủ kênh
         st["sau_duyet"] = True
         st.pop("duyet", None)
     if _co_mh(st) and st.get("gd1_da_giao"):     # 02/12: storyboard đi cùng → sau_edit chờ đủ rồi mới làm lại storyboard
@@ -779,10 +675,10 @@ def _giao_gop_y(W, st, nd):
 def mo_goi(W):
     """Gói đã khóa (kể cả đã ket_thuc) mà chủ kênh muốn sửa cắt và / hoặc thêm minh họa (video Memory 26/11: đã giao
     'không minh họa', sau đó duyệt cắt 1 câu + gửi kịch bản ký hiệu). khoa.json → khoa_truoc_mo_goi_<k>.json; lịch sử cổng
-    cất vào kiem-duyet.json["truoc_mo_goi"]["<k>"] (dict — lich_su() không gom lại) → cổng 1 đếm lại từ lần 1.
-      --minh-hoa : bỏ khong_minh_hoa, bật cho_kich_ban → cổng 1 đạt rồi nạp kịch bản bằng `kich_ban` (in lời giao GĐ1).
-      --giu-cong1: KHÔNG sửa cắt — giữ lịch sử cổng 1 (đã completed) → `kich_ban` → GĐ1 → sau_cong1 khóa lại.
-    Không --giu-cong1 → bước kế: `gop_y` (sửa cắt) → ytbg-sua-cat → sau_edit → do_xong → cổng 1 như thường."""
+    cất vào kiem-duyet.json["truoc_mo_goi"]["<k>"] (dict — lich_su() không gom lại) → cổng 2 đếm lại từ lần 1.
+      --minh-hoa : bỏ khong_minh_hoa, bật cho_kich_ban → chủ kênh duyệt rồi nạp kịch bản bằng `kich_ban` (in lời giao GĐ1).
+      --giu-cat  : KHÔNG sửa cắt (chỉ thêm minh họa) → sau_edit → duyet khóa lại → `kich_ban` → GĐ1 → chặng C.
+    Không --giu-cat → bước kế: `gop_y` (sửa cắt) → agent edit → sau_edit → chủ kênh duyệt."""
     O = W.parent
     st = doc_st(W)
     ly = arg("--ly-do")
@@ -792,11 +688,11 @@ def mo_goi(W):
         tu_choi("gói chưa khóa — không cần mo_goi (sửa cắt → gop_y)")
     if (W / "chang_c.json").exists() and "--minh-hoa" not in sys.argv:
         tu_choi("đã chạy chặng C — mở lại phải kèm --minh-hoa (minh họa dựng lại theo bản cắt mới)")
-    mh, giu = "--minh-hoa" in sys.argv, "--giu-cong1" in sys.argv
+    mh, giu = "--minh-hoa" in sys.argv, "--giu-cat" in sys.argv
     if mh and st.get("loai") not in ("A", "V"):
         tu_choi("chỉ loại A / V có minh họa")
     if giu and not mh:
-        tu_choi("--giu-cong1 chỉ dùng kèm --minh-hoa (không sửa cắt, không thêm minh họa thì không cần mở gói)")
+        tu_choi("--giu-cat chỉ dùng kèm --minh-hoa (không sửa cắt, không thêm minh họa thì không cần mở gói)")
     k = len(list(W.glob("khoa_truoc_mo_goi_*.json"))) + 1
     (W / "khoa.json").replace(W / f"khoa_truoc_mo_goi_{k}.json")
     # 26/11 (Memory lần 2): đã có chặng C / cổng 2 → cất trạng thái chặng C + báo cáo soát cũ (cổng đếm lại, agent không đọc nhầm)
@@ -815,7 +711,7 @@ def mo_goi(W):
         d.setdefault("truoc_mo_goi", {})[str(k)] = d.get("lich_su", [])
         d["lich_su"] = []
         f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-        for n in ("do", "tra_edit", "gop_y_sau_cong1", "duyet", "cho_duyet", "sau_duyet"):
+        for n in ("do", "tra_edit", "duyet", "cho_duyet", "sau_duyet", "dang_sua"):
             st.pop(n, None)
     if mh:
         st["khong_minh_hoa"] = False
@@ -826,12 +722,11 @@ def mo_goi(W):
         st["yeu_cau"] = ly
     st["dau_phien"] = st["bat_dau"] = datetime.now().astimezone().isoformat(timespec="seconds")   # bảng chi phí tính từ lần mở
     st.setdefault("mo_goi", []).append({"lan": k, "luc": datetime.now().astimezone().isoformat(timespec="seconds"),
-                                        "ly_do": ly, "minh_hoa": mh, "giu_cong1": giu})
+                                        "ly_do": ly, "minh_hoa": mh, "giu_cat": giu})
     ghi_st(W, st)
-    bo_may(W)
     with open(W / "gop_y.md", "a", encoding="utf-8") as fp:
         fp.write(f"\n## {datetime.now():%d/%m/%Y %H:%M} — MỞ LẠI GÓI lần {k}\n- Nguyên văn: \"{ly}\"\n")
-    log(W, "mo_goi", f"lần {k}" + (" · thêm minh họa" if mh else "") + (" · giữ cổng 1" if giu else " · cổng 1 đếm lại"))
+    log(W, "mo_goi", f"lần {k}" + (" · thêm minh họa" if mh else "") + (" · giữ bản cắt" if giu else " · sửa cắt"))
     print(f"ĐÃ MỞ GÓI (lần {k}): khoa.json → khoa_truoc_mo_goi_{k}.json"
           + ("" if giu else f" · lịch sử cổng cất ở kiem-duyet.json[truoc_mo_goi][{k}]"))
     if giu:
@@ -845,7 +740,7 @@ def mo_goi(W):
 # ───────────── o_mat: ô mặt RIÊNG cho 1 video (20/11) ─────────────
 def o_mat_rieng(W):
     """Chủ kênh muốn ô mặt khác khuôn cho video này → <W>/slot_rieng.json (o_mat.py ưu tiên) + chang_b --tu o_mat (dựng lại
-    face / xem thử / kiểm). slot.json nằm trong mã đo → phép đo + cổng 1 chạy lại. Phải xong TRƯỚC khi khóa gói."""
+    face / xem thử / kiểm). slot.json nằm trong mã bản cắt → gửi chủ kênh duyệt lại. Phải xong TRƯỚC khi khóa gói."""
     O = W.parent
     st = doc_st(W)
     if st.get("loai") != "A":
@@ -878,10 +773,10 @@ def o_mat_rieng(W):
     print(f"→ python dieu_phoi.py sau_edit \"{O}\" (gửi lại chủ kênh bản xem thử với ô mặt mới)")
 
 
-# ───────────── sau_edit (skill gọn: KHÔNG cổng 1 — chủ kênh duyệt) ─────────────
+# ───────────── sau_edit (skill gọn: chủ kênh duyệt bản cắt) ─────────────
 def sau_edit(W):
-    """agent ytbg-edit vừa trả CHỜ CHỦ KÊNH DUYỆT → kiểm đủ file gói + lật gương + sub → in khối GỬI CHỦ KÊNH. Không phép đo
-    cổng 1, không agent soát, không minh họa GĐ1 (minh họa chỉ chạy sau khi chủ kênh duyệt — lệnh `duyet`)."""
+    """agent ytbg-edit vừa trả CHỜ CHỦ KÊNH DUYỆT → kiểm đủ file gói + sub → cảnh có minh họa: giao GĐ1 sớm (lần đầu) hoặc
+    in lệnh storyboard; cảnh không minh họa: in khối GỬI CHỦ KÊNH (bản cắt)."""
     O = W.parent
     st = doc_st(W)
     if not st:
@@ -891,7 +786,9 @@ def sau_edit(W):
     loai = st["loai"]
     can = ["cut.json", "segments.json", "words_final.json", "cut_16x9_enh.mp4"]
     if loai in ("A", "V"):
-        can += ["xem_thu.txt", "xem_thu_cong1.mp4", "face_crop.json", "slot.json"] + (["face.mp4"] if loai == "A" else [])
+        # bản CapCut (capcut.json, nhan_capcut.py) đã là 4K dựng từ nguồn → không có dấu bản xem thử xem_thu.txt
+        can += ([] if (W / "capcut.json").exists() else ["xem_thu.txt"]) + ["xem_thu_cong1.mp4", "face_crop.json", "slot.json"] \
+            + (["face.mp4"] if loai == "A" else [])
     thieu = [n for n in can if not (W / n).exists()]
     if not file_giao(O)[1]:
         thieu.append("<tên>_voice.wav")
@@ -899,9 +796,6 @@ def sau_edit(W):
         thieu.append("<tên>_16x9_final.mp4")
     if thieu:
         tu_choi("thiếu " + ", ".join(thieu) + " — agent edit chưa chạy xong chang_b.py")
-    lm = loi_mirror(W, st)
-    if lm:
-        tu_choi(lm)
     if loai in ("A", "V") and (W / "chang_b.json").exists():
         cb = json.loads((W / "chang_b.json").read_text(encoding="utf-8"))
         if cb.get("ket_qua") != "OK":
@@ -938,137 +832,16 @@ def sau_edit(W):
     _cho_duyet(W, st, "agent edit trả CHỜ CHỦ KÊNH DUYỆT")
 
 
-def _chay_do(W, st, D):
-    """cong1.py (đo HẾT) + nghe cách ly mọi mốc "?"/"!!" bằng large-v3 từng đảo (cut_qa try --dao) — 1 lần cho mã này."""
-    D.mkdir(parents=True, exist_ok=True)
-    t0 = time.time()
-    rc, out = chay([PY, S / "cong1.py", W, st["video"], "--tam", D], st, in_ra=False)
-    t_c1 = time.time() - t0
-    bc = D / "cong1_bao_cao.md"
-    txt = bc.read_text(encoding="utf-8") if bc.exists() else ""
-    m = re.search(r"cut_qa\.py try \"[^\"]*\" ([\d.,]+)", txt)
-    t1 = time.time()
-    if m:
-        rc2, out2 = chay([PY, S / "cut_qa.py", "try", W / "cut_16x9_enh.mp4", m[1], "--dao"], st, in_ra=False)
-        (D / "nghe_dao.txt").write_text("# cut_qa.py try --dao (large-v3 từng đảo năng lượng, đệm ±0,15 s) — mốc bản cắt\n" + out2,
-                                         encoding="utf-8")
-    nb = sum(1 for x in txt.splitlines() if x.startswith("!!"))
-    nh = sum(1 for x in txt.splitlines() if x.startswith("? "))
-    d = {"ma": D.name, "ma_cong1": rc, "giay_cong1": round(t_c1), "giay_nghe_dao": round(time.time() - t1), "dong_loi": nb,
-         "dong_hoi": nh, "bao_cao": str(bc), "luc": datetime.now().astimezone().isoformat(timespec="seconds")}
-    if not txt:
-        d["loi"] = out[-1500:]
-    (D / "do.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-    return d
 
 
-def do_xong(W):
-    """Script đo cổng 1 ĐÚNG 1 LẦN trên mã băm hiện tại (đo rồi → dùng lại) rồi rẽ:
-      có "!!" và agent edit chưa trả lời số đo này → lời sửa cho EDIT (thấy SỐ ĐO, sửa trước khi giao — không tính lần cổng);
-      còn lại → lời giao CỔNG 1 lần N kèm SỐ ĐO THÔ (không có kết luận của edit) + bảo chạy nền `may_4k` (4K ăn may)."""
-    O = W.parent
-    st = doc_st(W)
-    if not st.get("do"):
-        tu_choi("chưa qua sau_edit (chưa có mã đo) — chạy sau_edit trước")
-    ma = ma_do(W)
-    if ma != st["do"]["ma"]:
-        tu_choi(f"bản cắt / sub / ô mặt / voice ĐỔI sau sau_edit (mã {st['do']['ma']} → {ma}) — chạy lại sau_edit")
-    D = thu_muc_do(W, ma)
-    if (D / "do.json").exists():
-        d = json.loads((D / "do.json").read_text(encoding="utf-8"))
-        print(f"số đo mã {ma} đã có ({d['luc']}) — dùng lại, KHÔNG đo lại")
-    else:
-        print(f"đo cổng 1 trên mã {ma} … (cong1.py + nghe cách ly các mốc)", flush=True)
-        d = _chay_do(W, st, D)
-        print(f"đo xong: cong1 {d['giay_cong1']}s · nghe đảo {d['giay_nghe_dao']}s · {d['dong_loi']} dòng !! · {d['dong_hoi']} dòng ?")
-    if d.get("loi"):
-        log(W, "do_xong", "!! cong1.py không ra báo cáo", {"ma": ma})
-        print("!! cong1.py không ra báo cáo → DỪNG, báo phiên thiết kế:\n" + d["loi"]); sys.exit(1)
-    if ma != ma_do(W):
-        tu_choi("bản cắt đổi TRONG lúc đo — chạy lại sau_edit")
-    ls = lich_su(W)
-    N = len(cong(ls, 1)) + 1
-    so_tk = sum(1 for x in ls if "tu_kiem_edit" in x)
-    tra = st.setdefault("tra_edit", {})
-    if d["dong_loi"] and so_tk == st["do"]["so_tk"] and tra.get(str(N), 0) < 2:
-        tra[str(N)] = tra.get(str(N), 0) + 1
-        ghi_st(W, st)
-        log(W, "do_xong", f"mã {ma}: {d['dong_loi']} dòng !! → edit sửa trước cổng 1", {"ma": ma, "giay": d.get("giay_cong1")})
-        loi_giao_sua_cat(W, st, f"Số đo của script (đo 1 lần trên mã {ma}): {d['bao_cao']} — {d['dong_loi']} dòng !!, "
-                                f"{d['dong_hoi']} dòng ? · tiếng các mốc (large-v3 từng đảo): {D / 'nghe_dao.txt'}",
-                         "Sửa mọi dòng !! (đo sai → chứng minh bằng bằng chứng mới trong sua_cat_<k>.md); dòng ? KHÔNG phải việc của bạn.")
-        print(han_muc.mot_dong()[0]); return
-    if st.get("sau_duyet") and not d["dong_loi"] and any("completed" in str(x.get("ket_qua", "")) for x in cong(ls, 1)):
-        log(W, "do_xong", f"mã {ma}: sửa theo góp ý ở bước duyệt, số đo sạch → chủ kênh duyệt lại", {"ma": ma})
-        return _cho_duyet(W, st, "đã sửa theo góp ý, số đo sạch (0 dòng !!)")
-    log(W, "do_xong", f"mã {ma} → giao cổng 1 lần {N}", {"ma": ma})
-    loi_giao(f"agent ytbg-soat MỚI (subagent_type: ytbg-soat) — CỔNG 1 lần {N}", [
-        f"Thư mục kết quả: {O}",
-        f"Video gốc: {st['video']}",
-        f"Cổng: 1 · Lần: {N}" + (f" · Báo cáo lần trước: {W / f'soat_c1_lan_{N - 1}.md'}" if N > 1 else ""),
-        f"Loại nguồn: {st['loai']}",
-        f"Lệnh tạm: {st['export']}",
-        f"Số đo: {D} (cong1_bao_cao.md · soat_lv3.txt · seg_isolated.txt · luoi_*.jpg · nghe_dao.txt — script đo 1 lần trên mã {ma}, KHÔNG chạy lại cong1.py)",
-    ])
-    if st["loai"] in ("A", "V") and not (W / "khoa.json").exists():
-        print(f"\n→ CÙNG LÚC, CHẠY NỀN: python dieu_phoi.py may_4k \"{O}\"   — render 4K bản cắt 'ăn may' song song cổng 1 "
-              "(phần nhận giọng của phép đo đã xong → không tranh GPU); cổng 1 đạt → dùng luôn, đòi sửa → bỏ.")
-    print(han_muc.mot_dong()[0])
 
 
-# ───────────── 4K ăn may ─────────────
-def _pid_song(pid):
-    if not pid:
-        return False
-    r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, errors="replace")
-    return str(pid) in r.stdout
 
 
-def may_4k(W):
-    """chot4k.py --may render vào _work/_4k_may/ (KHÔNG đụng bản xem thử cổng 1 đang soát)."""
-    st = doc_st(W)
-    if (W / "khoa.json").exists():
-        tu_choi("gói đã khóa")
-    if os.environ.get("YTB_BAI_THU"):
-        print("4K ăn may: bỏ qua (bài thử)"); return
-    M = W / "_4k_may"
-    M.mkdir(exist_ok=True)
-    (M / "pid.txt").write_text(str(os.getpid()), encoding="utf-8")
-    t0 = time.time()
-    rc, out = chay([PY, S / "chot4k.py", W, st["video"], "--may"], st)
-    log(W, "may_4k", "OK" if rc == 0 else "lỗi / bỏ", {"giay": round(time.time() - t0)})
-    print("\n".join(out.splitlines()[-4:]))
 
 
-def bo_may(W):
-    """cổng 1 đòi sửa → bỏ bản 4K ăn may (dừng đúng PID nếu còn chạy — không taskkill /IM —, xóa _work/_4k_may)."""
-    M = W / "_4k_may"
-    if not M.exists():
-        return
-    pid = (M / "pid.txt").read_text(encoding="utf-8").strip() if (M / "pid.txt").exists() else ""
-    if _pid_song(pid):
-        subprocess.run(["taskkill", "/PID", pid, "/T", "/F"], capture_output=True)
-        time.sleep(2)
-    for f in sorted(M.rglob("*"), key=lambda x: len(x.parts), reverse=True):
-        try:
-            f.unlink() if f.is_file() else f.rmdir()
-        except OSError:
-            pass
-    try:
-        M.rmdir()
-    except OSError:
-        pass
-    print("bỏ bản 4K ăn may (cổng 1 đòi sửa) — render lại sau khi đạt")
 
 
-def cho_may(W, toi_da=1200):
-    """cổng 1 completed → chờ bản 4K ăn may chạy xong (nếu đang chạy) để chot4k dùng luôn."""
-    M = W / "_4k_may"
-    pid = (M / "pid.txt").read_text(encoding="utf-8").strip() if (M / "pid.txt").exists() else ""
-    t0 = time.time()
-    while pid and not (M / "may.json").exists() and _pid_song(pid) and time.time() - t0 < toi_da:
-        time.sleep(10)
-    return (M / "may.json").exists()
 
 
 def news(W):
@@ -1091,68 +864,13 @@ def news(W):
     print(han_muc.mot_dong()[0])
 
 
-def loi_giao_gd2(W, st):
-    """GĐ2 = agent minh họa MỚI (không gọi tiếp agent GĐ1 ~160k ngữ cảnh), nhận việc qua FILE BÀN GIAO của GĐ1."""
-    O = W.parent
-    bg = [("anim/beats.json", W / "anim" / "beats.json"), ("beats_bang.md", W / "beats_bang.md"),
-          ("ban_giao_gd1.md", W / "ban_giao_gd1.md"), ("doan_kich_ban.json", W / "doan_kich_ban.json"),
-          ("news_da_tim.json", W / "news_da_tim.json")]
-    co = [str(p) for n, p in bg if p.exists()]
-    thieu = [n for n, p in bg[:3] if not p.exists()]
-    sc = W / "anim" / "src" / "scenes"
-    canh = sorted(x.stem for x in sc.glob("*.tsx")) if sc.is_dir() else []
-    loi_giao("agent ytbg-minh-hoa MỚI (subagent_type: ytbg-minh-hoa) — GIAI ĐOẠN 2 (KHÔNG SendMessage agent GĐ1; chỉ gọi khi GĐ1 đã trả CHỜ KHÓA GÓI)", [
-        f"Thư mục kết quả: {O}",
-        "Gói đã khóa — làm GIAI ĐOẠN 2 (agent mới, nhận việc qua file bàn giao của GĐ1).",
-        f"Lệnh tạm: {st.get('export', '')}",
-        "File bàn giao: " + (" · ".join(co) if co else "(không thấy)"),
-        f"Cảnh đã code (anim/src/scenes): {', '.join(canh) if canh else '(không thấy)'}",
-        f"Tiêu chí tự kiểm: {SK / 'kinh-nghiem' / 'nhat-ky.md'} — bảng TIÊU CHÍ, dòng Cổng 2, cột \"Cách kiểm\".",
-    ])
-    if (W / "news_can_nguon.json").exists() and not (W / "news_da_tim.json").exists():
-        print("?  có news_can_nguon.json mà chưa có news_da_tim.json — chờ agent ytbg-news xong rồi mới gọi GĐ2")
-    if thieu:
-        print("?  thiếu file bàn giao GĐ1: " + ", ".join(thieu) + " — GĐ2 tự dựng lại từ beats / scenes (báo trong lời trả về)")
 
 
-# ───────────── sau_cong1 ─────────────
-def sau_cong1(W):
-    O = W.parent
-    st = doc_st(W)
-    ls = lich_su(W)
-    c1 = cong(ls, 1)
-    last = cuoi_la(ls, ("tu_kiem_edit", "cong"))
-    if not c1 or not last or str(last.get("cong")) != "1":
-        tu_choi("chưa có kết quả cổng 1 mới trong kiem-duyet.json (agent soát chưa ghi)")
-    N, kq = int(c1[-1]["soat"]), str(c1[-1].get("ket_qua", ""))
-    bc = W / f"soat_c1_lan_{N}.md"
-    if "completed" not in kq:
-        if N >= 3:
-            tu_choi("cổng 1 lần 3 phải luôn completed — xem lại báo cáo agent soát")
-        bo_may(W)
-        log(W, "sau_cong1", f"cổng 1 lần {N}: {kq} → edit sửa")
-        loi_giao_sua_cat(W, st, f"Báo cáo cổng 1 lần {N}: {bc}",
-                         f"Sửa theo `{bc}` — ĐÚNG từng lỗi được chỉ (mốc + cách sửa), không sửa chỗ khác.")
-        print(han_muc.mot_dong()[0]); return
-    txt = bc.read_text(encoding="utf-8") if bc.exists() else ""
-    if "TC-00 CHƯA ĐẠT" in txt or re.search(r"chưa sửa[^\n]*(TC-00|đổi timeline: *có)", txt, re.I):
-        log(W, "sau_cong1", "DỪNG — còn lỗi TC-00 / đổi timeline")
-        print(f"!! DỪNG: cổng 1 lần {N} còn lỗi TC-00 hoặc lỗi đổi timeline → báo chủ kênh từng lỗi (mốc) từ {bc}, chờ quyết")
-        sys.exit(1)
-    if st["loai"] in ("B", "C"):
-        log(W, "sau_cong1", "cổng 1 completed (B/C, không minh họa)")
-        print(f"cổng 1 completed — loại {st['loai']} không có minh họa → python dieu_phoi.py ket_thuc \"{O}\"")
-        print(han_muc.mot_dong()[0]); return
-    if (W / "khoa.json").exists():
-        tu_choi("gói đã khóa rồi (khoa.json) — mốc kế tiếp là sau_mh2")
-    if st.get("duyet_chu_kenh") and (st.get("duyet") or {}).get("ma") != ma_do(W):
-        return _cho_duyet(W, st, f"cổng 1 lần {N} completed")
-    return _khoa_goi(W, st)
 
 
 # ───────────── bước DUYỆT BẢN CẮT của chủ kênh (29/11) ─────────────
 def _cho_duyet(W, st, ly_do):
-    """skill gọn: agent edit xong → DỪNG, gửi chủ kênh bản xem thử (chủ kênh thay cổng 1). Chưa minh họa, chưa 4K."""
+    """skill gọn: agent edit xong → DỪNG, gửi chủ kênh bản xem thử (chủ kênh duyệt). Chưa minh họa, chưa 4K."""
     O = W.parent
     ma = ma_do(W)
     st["cho_duyet"] = True
@@ -1211,218 +929,39 @@ def duyet(W):
     return _khoa_goi(W, st)
 
 
-_CHU = r"(\d+:\d{1,2}(?:[.,]\d+)?)"
-_BO = r"(?:bỏ|bo|cắt|cat|xóa|xoá|xoa)"
 
 
-def _giay(m):
-    a, b = m.replace(",", ".").split(":")
-    return int(a) * 60 + float(b)
 
 
-def _chuan(t):
-    return re.sub(r"[^\w]", "", t.lower())
 
 
-def _tach_gop_y(nd, ws):
-    """góp ý → ([(i0, i1, ý)], [ý script không tự làm được]) — i0..i1 = chỉ số chữ trong words_final (mốc bản cắt)."""
-    lam, con = [], []
-    for y in [x.strip() for x in re.split(r"[;\n·|]+", nd) if x.strip()]:
-        m = re.match(_CHU + r"\s*[-–—]\s*" + _CHU + r"\s*" + _BO + r"(?!\w)", y, re.I)
-        if m:
-            a, b = _giay(m[1]), _giay(m[2])
-            ix = [i for i, x in enumerate(ws) if a <= (x["s"] + x["e"]) / 2 <= b]
-            if ix:
-                lam.append((ix[0], ix[-1], y))
-            else:
-                con.append(y + "  (không có chữ nào trong khoảng)")
-            continue
-        m = re.match(_CHU + r"\s*" + _BO + r"\s*(?:chữ|từ|câu|cụm)?\s*[\"“”'‘’«](.+?)[\"“”'‘’»]", y, re.I)
-        if m:
-            t, tok = _giay(m[1]), [_chuan(x) for x in m[2].split() if _chuan(x)]
-            hop = [i for i in range(len(ws) - len(tok) + 1) if abs(ws[i]["s"] - t) <= 4
-                   and all(_chuan(ws[i + k]["w"]) == tok[k] for k in range(len(tok)))] if tok else []
-            if hop:
-                i = min(hop, key=lambda i: abs(ws[i]["s"] - t))
-                lam.append((i, i + len(tok) - 1, y))
-            else:
-                con.append(y + "  (không thấy đúng các chữ này quanh mốc ±4 s)")
-            continue
-        con.append(y)
-    return lam, con
 
 
-def _quang_bo(ws, i0, i1):
-    """→ (a, b, het_cau) mốc BẢN CẮT của quãng bỏ. Bỏ trọn câu: giữ nhịp nghỉ TRƯỚC câu bỏ, bỏ cả lặng sau nó tới đầu câu kế
-    (mép thường). Bỏ chữ giữa câu: mép ở giữa quãng lặng hai bên → ranges --tight bám sát tiếng."""
-    het_cau = i0 == 0 or ws[i0 - 1]["w"][-1:] in ".?!"
-    if het_cau:
-        a = ws[i0]["s"] - 0.03
-        b = ws[i1 + 1]["s"] - 0.05 if i1 + 1 < len(ws) else ws[i1]["e"] + 0.05
-    else:
-        a = (ws[i0 - 1]["e"] + ws[i0]["s"]) / 2
-        b = (ws[i1]["e"] + ws[i1 + 1]["s"]) / 2 if i1 + 1 < len(ws) else ws[i1]["e"] + 0.05
-    return a, b, het_cau
 
 
-def _doan(segs, t):
-    for g in segs:
-        if g["out_s"] - 1e-6 <= t <= g["out_e"] + 1e-6:
-            return g
-    return None
 
 
-def _lang(W, t, rong=0.35, toi_thieu=0.06):
-    """khoảng LẶNG THẬT (đường bao NGUỒN ≤ ngưỡng của chunks.json, dài ≥ toi_thieu) gần mốc nguồn t nhất, trong ±rong
-    → (đầu, cuối) giây nguồn, hoặc None. Mốc chữ whisper lệch với chữ ngắn (thử 29/11: "rất" ghi 0,08 s, thật ~0,3 s)."""
-    import numpy as np
-    db = np.load(W / "envelope.npy")
-    thr = json.loads((W / "chunks.json").read_text(encoding="utf-8"))["threshold_db"]
-    i0, i1 = max(0, int((t - rong) / 0.01)), min(len(db), int((t + rong) / 0.01) + 1)
-    runs, i = [], i0
-    while i < i1:
-        if db[i] <= thr:
-            j = i
-            while j < len(db) and db[j] <= thr:
-                j += 1
-            k = i
-            while k > 0 and db[k - 1] <= thr:
-                k -= 1
-            if (j - k) * 0.01 >= toi_thieu:
-                runs.append((k * 0.01, j * 0.01))
-            i = j
-        else:
-            i += 1
-    if not runs:
-        return None
-    return min(runs, key=lambda r: 0 if r[0] <= t <= r[1] else min(abs(t - r[0]), abs(t - r[1])))
 
 
-def _ke_cat(W, segs, ws, i0, i1):
-    """→ ((A, B, tight), None) quãng NGUỒN sẽ bỏ, hoặc (None, lý do) → giao agent. Hai mép phải nằm trong lặng thật; quãng bỏ
-    không vắt qua mối nối; dài ≥ 0,12 s / chữ (chặn cắt hụt như lần thử "rất")."""
-    a, b, hc = _quang_bo(ws, i0, i1)
-    ga, gb = _doan(segs, a), _doan(segs, b)
-    if not ga or not gb or gb["src_s"] < ga["src_s"]:
-        return None, "không đặt được quãng bỏ lên nguồn (đoạn đảo thứ tự) — agent nghe rồi cắt"
-    # vắt qua mối nối được: keep_ranges theo thứ tự nguồn → 1 lệnh cắt [A, B] trên nguồn bỏ trọn phần giữa
-    A0, B0 = ga["src_s"] + (a - ga["out_s"]), gb["src_s"] + (b - gb["out_s"])
-    la, lb = _lang(W, A0), _lang(W, B0)
-    if not la or not lb or la == lb:
-        return None, "không thấy khoảng lặng thật ở mép chữ (nói liền) — agent nghe rồi cắt"
-    if hc:      # trọn câu: giữ nhịp nghỉ trước (cắt từ lúc câu bỏ bắt đầu), bỏ cả lặng sau tới đầu câu kế
-        A, B, tight = la[1] - 0.03, lb[1] - 0.05, False
-    else:       # giữa câu: mép giữa 2 khoảng lặng, ranges --tight bám sát tiếng
-        A, B, tight = (la[0] + la[1]) / 2, (lb[0] + lb[1]) / 2, True
-    if B - A < 0.12 * (i1 - i0 + 1):
-        return None, f"quãng tìm được quá ngắn ({B - A:.2f} s cho {i1 - i0 + 1} chữ) — agent nghe rồi cắt"
-    return (A, B, tight), None
 
 
-def sua_nhanh(W):
-    """chủ kênh góp ý ở bước duyệt → script TỰ CẮT các ý dạng `m:ss bỏ "chữ"` / `m:ss-m:ss bỏ` (ranges.py, không gọi agent),
-    dựng lại (chang_b), đo lại (do_xong) → số đo sạch thì gửi chủ kênh duyệt lại (KHÔNG soát cổng 1 lại bằng agent).
-    Ý khác → agent ytbg-sua-cat MỚI (như gop_y). --thu: chỉ in sẽ cắt gì, không đổi gì."""
-    st = doc_st(W)
-    nd = arg("--noi-dung")
-    if not nd:
-        tu_choi("cần --noi-dung \"<nguyên văn góp ý của chủ kênh>\"")
-    thu = "--thu" in sys.argv
-    if not thu:
-        if (W / "khoa.json").exists():
-            tu_choi("gói đã khóa — sửa sau khóa gói: mo_goi")
-        if not any("completed" in str(x.get("ket_qua", "")) for x in cong(lich_su(W), 1)):
-            tu_choi("cổng 1 chưa completed — góp ý ở bước duyệt (sau cổng 1)")
-    ws = json.loads((W / "words_final.json").read_text(encoding="utf-8"))["words"]
-    segs = json.loads((W / "segments.json").read_text(encoding="utf-8"))
-    segs = segs["segments"] if isinstance(segs, dict) else segs
-    lam, con = _tach_gop_y(nd, ws)
-    ke = []
-    for i0, i1, y in lam:
-        chu = " ".join(x["w"] for x in ws[i0:i1 + 1])
-        q, ly = _ke_cat(W, segs, ws, i0, i1)
-        if q:
-            ke.append((y, chu, not q[2], [(q[0], q[1])], ws[i0]["s"]))
-        else:
-            con.append(f"{y}  ({ly})")
-    if thu:
-        for y, chu, hc, ng, _ in ke:
-            print(f"TỰ CẮT: {y} → bỏ \"{chu}\" · {'trọn câu (giữ nhịp trước)' if hc else 'giữa câu (--tight)'} · nguồn "
-                  + ", ".join(f"{A:.2f}–{B:.2f}" for A, B in ng))
-        for y in con:
-            print(f"GIAO AGENT: {y}")
-        return
-    with open(W / "gop_y.md", "a", encoding="utf-8") as fp:
-        fp.write(f"\n## {datetime.now():%d/%m/%Y %H:%M} — chủ kênh góp ý ở bước DUYỆT (mã {ma_do(W)})\n- Nguyên văn: \"{nd}\"\n"
-                 + "".join(f"- script tự cắt: {y}\n" for y, *_ in ke) + "".join(f"- giao agent: {y}\n" for y in con))
-    st.update(gop_y_sau_cong1=True, sau_duyet=True)
-    st.pop("duyet", None)
-    ghi_st(W, st)
-    if not ke:
-        log(W, "sua_nhanh", "không ý nào script tự cắt được → agent")
-        return _giao_gop_y(W, st, " ; ".join(con))
-    bo_may(W)
-    dong = []
-    for y, chu, hc, ng, _ in ke:
-        for A, B in ng:
-            rc, out = chay([PY, S / "ranges.py", "cut", W, f"{A:.3f}", f"{B:.3f}"] + ([] if hc else ["--tight"])
-                           + ["--note", f"chủ kênh duyệt: {y}"], st, in_ra=False)
-            dong.append(f"| {y} | \"{chu}\" | nguồn {A:.2f}–{B:.2f}{'' if hc else ' (tight)'} | "
-                        + (out.strip().splitlines()[-1] if out.strip() else "") + " |")
-            if rc:
-                log(W, "sua_nhanh", f"!! ranges.py cut lỗi: {y}")
-                print(f"!! ranges.py cut lỗi ở ý \"{y}\" → DỪNG, báo chủ kênh:\n{out[-500:]}"); sys.exit(1)
-    print(f"script tự cắt {len(ke)} ý → dựng lại bản cắt (chang_b.py, ~3–5') …", flush=True)
-    t0 = time.time()
-    rc, out = chay([PY, S / "chang_b.py", W], st)
-    print("\n".join(out.splitlines()[-6:]))
-    if rc:
-        log(W, "sua_nhanh", f"!! chang_b lỗi sau khi tự cắt {len(ke)} ý")
-        loi_giao_sua_cat(W, st, f"Góp ý chủ kênh ở bước duyệt (đã TỰ CẮT bằng ranges.py: {' · '.join(y for y, *_ in ke)}) — "
-                                f"chang_b.py báo lỗi: {W / 'chang_b.json'}" + (f" · ý còn lại: {' ; '.join(con)}" if con else ""),
-                         "Sửa cho chang_b.py OK (mép vừa cắt có thể lẹm — nghe quanh mốc), làm nốt ý còn lại nếu có.")
-        return
-    moi = json.loads((W / "words_final.json").read_text(encoding="utf-8"))["words"]
-    con_chu = []
-    for y, chu, hc, ng, t0c in ke:          # chữ bỏ còn nghe thấy quanh mốc cũ (±3 s) → cắt hụt → agent
-        tok = [_chuan(x) for x in chu.split() if _chuan(x)]
-        if any(abs(moi[i]["s"] - t0c) <= 3 and all(_chuan(moi[i + j]["w"]) == tok[j] for j in range(len(tok)))
-               for i in range(len(moi) - len(tok) + 1)):
-            con_chu.append(f"{y}  (script đã cắt nguồn {ng[0][0]:.2f}–{ng[0][1]:.2f} nhưng nghe lại VẪN còn \"{chu}\")")
-    if con_chu:
-        log(W, "sua_nhanh", f"!! {len(con_chu)} ý cắt hụt → agent")
-        return _giao_gop_y(W, st, " ; ".join(con_chu + con))
-    f = W / "kiem-duyet.json"
-    dkd = json.loads(f.read_text(encoding="utf-8"))
-    lsd = dkd.setdefault("lich_su", [])
-    k = sum(1 for x in lsd if "tu_kiem_edit" in x) + 1
-    (W / f"sua_nhanh_{k}.md").write_text(
-        f"# Sửa nhanh theo duyệt của chủ kênh (script, không agent) — {datetime.now():%d/%m/%Y %H:%M}\n\n"
-        "| Ý góp | Chữ bỏ | Quãng nguồn | ranges.py |\n|---|---|---|---|\n" + "\n".join(dong) + "\n\n"
-        f"chang_b.py OK ({time.time() - t0:.0f}s). Nghe lại (large-v3 bản cắt mới): chữ bỏ không còn quanh mốc. "
-        "Số đo cổng 1 chạy lại (do_xong) trên bản mới.\n", encoding="utf-8")
-    lsd.append({"tu_kiem_edit": k, "ai": "sua-nhanh", "loi": len(ke), "da_sua": len(ke), "file": f"sua_nhanh_{k}.md",
-                "luc": datetime.now().astimezone().isoformat(timespec="seconds")})
-    f.write_text(json.dumps(dkd, ensure_ascii=False, indent=1), encoding="utf-8")
-    log(W, "sua_nhanh", f"script tự cắt {len(ke)} ý · chang_b OK" + (f" · {len(con)} ý giao agent" if con else ""),
-        {"giay": round(time.time() - t0)})
-    if con:
-        return _giao_gop_y(W, st, " ; ".join(con))
-    st["do"] = {"ma": ma_do(W), "so_tk": k, "luc": datetime.now().astimezone().isoformat(timespec="seconds")}
-    ghi_st(W, st)
-    print("đo lại bản cắt mới (do_xong) …", flush=True)
-    return do_xong(W)
 
 
 def _khoa_goi(W, st):
     """skill gọn: chủ kênh duyệt → chot4k (render 4K 1 lần) + khóa gói → final không minh họa, hoặc lời giao minh họa GĐ1
     (minh họa chỉ bắt đầu SAU khi chủ kênh duyệt — GĐ1 trả CHỜ KHÓA GÓI → news nếu cần → chặng C)."""
     O = W.parent
-    print("chạy chot4k.py (render 4K bản cắt đã duyệt ĐÚNG 1 lần) … ~3–10'", flush=True)
     t0 = time.time()
-    from hang_doi import nang
-    with nang("chot4k (render 4K bản cắt)", O):
-        rc, out = chay([PY, S / "chot4k.py", W, st["video"], "--bo-kiem-cong"], st)
+    if (W / "capcut.json").exists() and not (W / "xem_thu.txt").exists():
+        # 02/12: bản cắt CapCut của chủ kênh — nhan_capcut.py đã dựng 4K TỪ NGUỒN, chang_b --tu enhance đã chuẩn âm / ô mặt
+        # trên bản 4K đó → không render 4K lần nữa
+        print("bản cắt CapCut (capcut.json): đã là 4K dựng từ nguồn → bỏ chot4k, khóa gói luôn")
+        rc, out = 0, ""
+    else:
+        print("chạy chot4k.py (render 4K bản cắt đã duyệt ĐÚNG 1 lần) … ~3–10'", flush=True)
+        from hang_doi import nang
+        with nang("chot4k (render 4K bản cắt)", O):
+            rc, out = chay([PY, S / "chot4k.py", W, st["video"]], st)
     if rc:
         log(W, "duyet", "!! chot4k lỗi", {"giay": round(time.time() - t0)})
         print("!! chot4k.py báo lỗi → DỪNG, báo chủ kênh:\n" + "\n".join(out.splitlines()[-8:])); sys.exit(1)
@@ -1645,7 +1184,7 @@ def _sau_gd1(O):
 
 
 def _final_khong_mh(W, st):
-    """20/11: loại A KHÔNG minh họa — final = bản cắt 4K đã khóa + sub (cùng plan.json cổng 1 đã duyệt, chép nguyên tiếng)."""
+    """20/11: loại A KHÔNG minh họa — final = bản cắt 4K đã khóa + sub (cùng plan.json chủ kênh đã duyệt, chép nguyên tiếng)."""
     O = W.parent
     fin = O / f"{O.name}_16x9_final.mp4"
     t0 = time.time()
@@ -1656,7 +1195,7 @@ def _final_khong_mh(W, st):
         rc, out = chay([PY, S / "the_phu.py", "tat_ca", W, W / "cut_16x9_enh.mp4", nen], st)
         print("\n".join(x for x in out.splitlines() if x.startswith(("THẺ", "!!", "?", "OK", "số khung", "lưới", "the_phu"))))
         if rc:
-            log(W, "sau_cong1", "!! the_phu lỗi")
+            log(W, "final_khong_mh", "!! the_phu lỗi")
             print("!! the_phu.py báo lỗi → DỪNG, báo chủ kênh (dòng !! ở trên)"); sys.exit(1)
     if st.get("sub") == "srt":             # 29/11: không in sub — final = bản cắt 4K (+ thẻ) chép nguyên + <tên>_sub.srt
         shutil.copy2(nen, fin)
@@ -1664,20 +1203,20 @@ def _final_khong_mh(W, st):
     else:
         rc, out = chay([PY, S / "sm_overlay.py", "render", nen, W / "plan.json", "-o", fin], st)
     if rc:
-        log(W, "sau_cong1", "!! phủ sub / xuất .srt final lỗi")
+        log(W, "final_khong_mh", "!! phủ sub / xuất .srt final lỗi")
         print("!! phủ sub / xuất .srt final lỗi → DỪNG, báo chủ kênh:\n" + out[-800:]); sys.exit(1)
     rc, out = chay([PY, S / "khoa.py", "final", W, fin], st)
     print("\n".join(out.splitlines()[-6:]))
     if rc:
-        log(W, "sau_cong1", "!! khoa final lỗi (không minh họa)")
+        log(W, "final_khong_mh", "!! khoa final lỗi (không minh họa)")
         print("!! khoa.py final báo lỗi → DỪNG, báo chủ kênh"); sys.exit(1)
     sub = ".srt" if st.get("sub") == "srt" else "sub"
-    log(W, "sau_cong1", "không minh họa → final = bản cắt 4K + " + (f"thẻ + {sub}" if st.get("the_phu") else sub),
+    log(W, "final_khong_mh", "không minh họa → final = bản cắt 4K + " + (f"thẻ + {sub}" if st.get("the_phu") else sub),
         {"giay": round(time.time() - t0)})
     print(f"FINAL (không minh họa{', có THẺ' if st.get('the_phu') else ''}) → {fin} ({time.time() - t0:.0f}s)")
     if st.get("the_phu"):
         print(f"→ gửi chủ kênh lưới thẻ {W / 'the_luoi.jpg'} cùng final; muốn đổi tiêu đề thẻ → gợi ý {{ … }} sau câu "
-              "trong kịch bản, nạp lại (mo_goi … --minh-hoa --giu-cong1 → kich_ban --file) → sau_cong1")
+              "trong kịch bản, nạp lại (mo_goi … --minh-hoa --giu-cat → sau_edit → duyet → kich_ban --file)")
     print(f"→ python dieu_phoi.py ket_thuc \"{O}\"")
     print(han_muc.mot_dong()[0])
 
@@ -1690,7 +1229,7 @@ def chang_c(W):
     if st.get("loai") not in ("A", "V"):
         tu_choi("chặng C chỉ cho loại A / V (có minh họa)")
     if not (W / "khoa.json").exists():
-        tu_choi("gói chưa khóa (khoa.json) — chạy sau_cong1 trước")
+        tu_choi("gói chưa khóa (khoa.json) — chủ kênh duyệt (duyet) trước")
     if (W / "news_can_nguon.json").exists() and not (W / "news_da_tim.json").exists():
         tu_choi("còn NEWS cần nguồn (news_can_nguon.json) mà agent ytbg-news chưa ghi news_da_tim.json")
     k4 = "--4k" in sys.argv
@@ -1764,14 +1303,15 @@ def sau_mh2(W):
         tu_choi("cổng 2 đã soát đủ 2 lần")
     last = cuoi_la(ls, ("tu_kiem_mh", "cong"))
     if not last or "tu_kiem_mh" not in last:
-        tu_choi("agent minh họa chưa ghi lần tự kiểm mới (tu_kiem_mh) vào kiem-duyet.json")
+        tu_choi("chặng C chưa xong lượt mới (chang_c --4k ghi tu_kiem_mh vào kiem-duyet.json)")
     fin = file_giao(O)[0]
     if not fin:
         tu_choi("chưa có <tên>_16x9_final.mp4")
     rc, out = chay([PY, S / "khoa.py", "final", W, fin[0]], st)
     if rc:
-        log(W, "sau_mh2", "!! khoa final lỗi → trả lại minh họa")
-        loi_giao("agent ytbg-minh-hoa (SendMessage)", [f"`khoa.py final` báo lỗi trên {fin[0].name} — sửa cho OK rồi trả CHỜ CỔNG 2."])
+        log(W, "sau_mh2", "!! khoa final lỗi")
+        print("!! khoa.py final báo lỗi trên " + fin[0].name + " → DỪNG, báo chủ kênh:")
+        print("\n".join(out.splitlines()[-6:]))
         sys.exit(1)
     N = len(c2) + 1
     log(W, "sau_mh2", f"giao cổng 2 lần {N}")
@@ -1889,17 +1429,13 @@ def ket_thuc(W):
         if "completed" not in str(c[-1].get("ket_qua", "")):
             if int(c[-1]["soat"]) >= 2:
                 tu_choi("cổng 2 lần 2 phải luôn completed — xem lại báo cáo agent soát")
-            log(W, "ket_thuc", "cổng 2 lần 1 lỗi → minh họa sửa")
-            if (W / "chang_c.json").exists():
-                loi_giao("agent ytbg-sua-canh MỚI (subagent_type: ytbg-sua-canh) — SỬA THEO CỔNG 2 (Việc B)", [
-                    f"Thư mục kết quả: {O}",
-                    f"Báo cáo cổng 2: {W / 'soat_c2_lan_1.md'} — sửa ĐÚNG cảnh bị chỉ; lỗi ngoài cảnh (.tsx / beats) → CẦN HỎI.",
-                    f"Lệnh tạm: {st.get('export', '')}",
-                ])
-                print(f"Agent trả ĐÃ SỬA 4K: <cảnh> → (NỀN) python dieu_phoi.py chang_c \"{O}\" --4k --canh <cảnh> → sau_mh2")
-            else:
-                loi_giao("agent ytbg-minh-hoa (SendMessage)", [f"Sửa theo `{W / 'soat_c2_lan_1.md'}` (chỉ render lại cảnh liên quan), tự kiểm 1 lần, trả CHỜ CỔNG 2."])
-                print(f"Sau khi minh họa trả → python dieu_phoi.py sau_mh2 \"{O}\"")
+            log(W, "ket_thuc", "cổng 2 lần 1 lỗi → ytbg-sua-canh sửa")
+            loi_giao("agent ytbg-sua-canh MỚI (subagent_type: ytbg-sua-canh) — SỬA THEO CỔNG 2 (Việc B)", [
+                f"Thư mục kết quả: {O}",
+                f"Báo cáo cổng 2: {W / 'soat_c2_lan_1.md'} — sửa ĐÚNG cảnh bị chỉ; lỗi ngoài cảnh (.tsx / beats) → CẦN HỎI.",
+                f"Lệnh tạm: {st.get('export', '')}",
+            ])
+            print(f"Agent trả ĐÃ SỬA 4K: <cảnh> → (NỀN) python dieu_phoi.py chang_c \"{O}\" --4k --canh <cảnh> → sau_mh2")
             print(han_muc.mot_dong()[0]); return
     fin, voi = file_giao(O)
     if not fin or not voi:
@@ -1993,7 +1529,6 @@ def chi_phi(W):
     print(f"bảng chi phí: {W / 'bao_cao_chi_phi.md'}\n" + bang.splitlines()[0] + "\n" + bang.splitlines()[-1])
 
 
-BO = ("do_xong", "may_4k", "sau_cong1", "sua_nhanh", "can_edit")   # skill gọn: các mốc cổng 1 đã bỏ
 
 
 def main():
@@ -2016,14 +1551,11 @@ def main():
     W = tu_W(sys.argv[2])
     if not (W / "kiem-duyet.json").exists():
         tu_choi(f"{W} không phải _work của luồng (thiếu kiem-duyet.json)")
-    if moc in BO:
-        tu_choi(f"`{moc}` không dùng trong skill ytb-16x9-gon (không cổng 1 — chủ kênh duyệt): agent edit trả → sau_edit → "
-                "duyet | gop_y")
-    {"sau_edit": sau_edit, "do_xong": do_xong, "may_4k": may_4k, "news": news, "sau_cong1": sau_cong1, "chang_c": chang_c,
+    {"sau_edit": sau_edit, "news": news, "chang_c": chang_c,
      "sau_mh2": sau_mh2,
-     "ket_thuc": ket_thuc, "chi_phi": chi_phi, "can_edit": can_edit, "ghi_cong": ghi_cong, "ghi_tu_kiem": ghi_tu_kiem,
+     "ket_thuc": ket_thuc, "chi_phi": chi_phi, "ghi_cong": ghi_cong, "ghi_tu_kiem": ghi_tu_kiem,
      "gd1_kiem": gd1_kiem, "gop_y": gop_y, "kich_ban": kich_ban_sau, "o_mat": o_mat_rieng, "mo_goi": mo_goi,
-     "duyet": duyet, "sua_nhanh": sua_nhanh, "hoc": hoc, "don_canh": don_canh,
+     "duyet": duyet, "hoc": hoc, "don_canh": don_canh,
      "storyboard": storyboard, "gop_y_sb": gop_y_sb, "gop_y_chung": gop_y_chung, "sua_chu": sua_chu}[moc](W)
 
 

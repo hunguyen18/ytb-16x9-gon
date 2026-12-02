@@ -4,10 +4,10 @@
 gốc khi khác nhau: cột "Ở ytb-16x9" trong `README.md § Ghi đè`.
 
 ## 1. Chuẩn đã nhận — không được đổi [agents/ytbg-minh-hoa.md; references/quy-trinh.md §4.3]
-- Gói bàn giao đã qua cổng 1 là CHUẨN: không chuẩn âm lại, không nén lại phần mặt, không sửa `words_final.json`, không tạo lại
+- Gói bàn giao chủ kênh đã duyệt (khoa.json) là CHUẨN: không chuẩn âm lại, không nén lại phần mặt, không sửa `words_final.json`, không tạo lại
   `face.mp4` / `face_crop.json`, không chạy lại cắt, không đổi độ dài. Tiếng final chép nguyên (`sm_overlay` tự làm).
 - Độ nét là cấm kị: không hạ độ phân giải / nén lại nguồn để chạy nhanh.
-- Làm SONG SONG cổng 1 (`anim.py prep --som`): chỉ đọc luật, viết kịch bản, code cảnh, `frames.py`, `npm run sync/verify`,
+- GĐ1 SỚM, trước khi chủ kênh duyệt (`anim.py prep --som`): chỉ đọc luật, viết kịch bản, code cảnh, `frames.py`, `npm run sync/verify`,
   chụp bài NEWS. KHÔNG render (kể cả nháp), KHÔNG nhận giọng. Khóa gói → `anim.py khoa` → xem lại cảnh chứa câu đổi → `retime.py`.
 
 ## 2. Bố cục video [README § Nhãn đoạn, § Hài hòa; TC-17]

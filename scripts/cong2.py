@@ -3,7 +3,7 @@
 
   python cong2.py <W> <final.mp4> --tam <thư mục tạm của agent soát> [--bo-news]
 
-Đo (không chấm lại phần cổng 1):
+Đo (không chấm lại phần chủ kênh đã duyệt):
   TC-00/19 khoa.py final (tiếng trùng từng mẫu, số khung / 4K / màu, mặt trong ô đúng khung, gói không bị đổi)
   TC-17    npm run verify (hook ≤ 12 %, không FACE sau hook, khung NEWS 4–6 s / vùng << >> mỗi câu 1 câu gạch, kho khối ≤ 50 %) + kiem_trong.py --luoi
            (TRỐNG = lỗi; CHỈ TIÊU ĐỀ / MỐI TỐI = "?")

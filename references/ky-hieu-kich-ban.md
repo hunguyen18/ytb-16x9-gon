@@ -25,7 +25,7 @@ Chủ kênh gửi kịch bản .docx kèm video. Kịch bản **chỉ để bi�
 - Cả video một kiểu: `dieu_phoi.py kich_ban <O> --toan-bo 2D|SCREEN|3D|FACE` — script bọc lời ĐÃ CẮT (`words_final.txt`)
   bằng ký hiệu đó → `kich_ban_tu_ban_cat.txt` → `kich_ban.json` như khi nạp ở `bat_dau`. `--toan-bo 2D` = KHÔNG có đoạn
   mặt toàn khung, kể cả hook.
-- `--toan-bo FACE` = video KHÔNG minh họa: không GĐ1, final = bản cắt 4K + sub (`sau_cong1`), không cổng 2.
+- `--toan-bo FACE` = video KHÔNG minh họa: không GĐ1, final = bản cắt 4K + sub (`duyet`), không cổng 2.
 - Từng đoạn khác nhau: phiên chính chép `words_final.txt` ra `kich_ban_tu_ban_cat.txt`, bọc ký hiệu theo lời chủ kênh
   (hoặc chủ kênh tự sửa file đó), rồi `--file <.txt>`. Mốc `[m:ss.s]` đầu dòng được giữ: `kich_ban.py doc` tự bỏ mốc, bỏ
   phần đầu trước dòng có mốc đầu tiên và từ dòng `--- … ---` trở đi (phần hỏi chủ kênh). `{ … }` sau câu = gợi ý hình
@@ -33,7 +33,7 @@ Chủ kênh gửi kịch bản .docx kèm video. Kịch bản **chỉ để bi�
 
 ## THẺ (`<( … )>`, chủ kênh 26/11)
 - **Dùng khi:** cả video quay mặt, chỉ vài đoạn (vd kêu gọi like / subscribe / chia sẻ) cần thêm hình 2D mà KHÔNG được thu mặt vào ô.
-- **Dựng:** `the_phu.py` (do `dieu_phoi.py sau_cong1` chạy) — dò mặt trên chính bản cắt → đặt thẻ sát lề phải, đỉnh thẻ quanh
+- **Dựng:** `the_phu.py` (do `dieu_phoi.py duyet` chạy) — dò mặt trên chính bản cắt → đặt thẻ sát lề phải, đỉnh thẻ quanh
   đỉnh đầu, không chạm vùng mặt + tóc → Remotion dựng thẻ trên nền trong suốt (`remotion/khuon/src/the/`) → phủ lên bản cắt 4K
   đã khóa → phủ sub. Ngoài vùng thẻ điểm ảnh giữ nguyên (script đo), tiếng chép nguyên.
 - **Ô biểu tượng** hiện đúng lúc nói chữ khóa: like · subscribe / đăng ký · chia sẻ / share · chuông / thông báo · bình luận
