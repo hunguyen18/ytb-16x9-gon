@@ -81,7 +81,9 @@ const giao = (a: { l: number; t: number; r: number; b: number }, v: Vung) => a.l
 
 export type LoiDe = { m: "!!" | "?"; loai: "DE" | "TRAN" | "NOI" | "SUB" | "MAT"; chu: string; boi?: string };
 
-export const kiemDe = (cfg: KiemDeCfg): LoiDe[] => {
+export const kiemDe = (cfg0: KiemDeCfg): LoiDe[] => {
+  // 02/12: khung của beat `slot: false` (Stage gắn data-khong-mat) không có ô mặt → không đo MAT
+  const cfg: KiemDeCfg = document.querySelector("[data-khong-mat]") ? { ...cfg0, mat: undefined } : cfg0;
   if (!document.getElementById(PE)) {
     const s = document.createElement("style"); s.id = PE; s.textContent = "*{pointer-events:auto !important}";
     document.head.appendChild(s);

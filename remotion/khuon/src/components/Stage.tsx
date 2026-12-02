@@ -67,6 +67,7 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
   // 01/12: beat `slot: false` = đoạn KHÔNG có hình mặt (phần chỉ có voice của cảnh ghép nhiều phần) → minh họa toàn
   // khung, không ô mặt, không chuyển cảnh thu mặt (nối thẳng).
   const noMat = beat(id).slot === false;
+  const kh = noMat ? { x: 0, y: 0, w: W, h: H, s: 1 } : KHUNG_AN_TOAN;
   const kIn = !noMat && faceIn(id) ? xf.kindIn ?? transIn(id) : undefined;
   const kOut = !noMat && (faceOut(id) || xf.forceOut) ? xf.kindOut ?? transOut(id) : undefined;
   const tIn = kIn && f < TRANS ? f / TRANS : undefined;
@@ -97,10 +98,11 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
         </svg>}
         {/* 26/11 LUẬT CỨNG — ô mặt KHÔNG BAO GIỜ đè minh họa: nội dung (khung ảo 1920×1080) co vào KHUNG_AN_TOAN phía kia ô
             mặt + cắt mép. KHÔNG bỏ / sửa lớp này trong cảnh; kiem_de đo mọi phần tử trong data-noi-dung (giao ô mặt → !! MAT). */}
-        <div data-noi-dung="" style={{ position: "absolute", left: KHUNG_AN_TOAN.x, top: KHUNG_AN_TOAN.y, width: KHUNG_AN_TOAN.w,
-          height: KHUNG_AN_TOAN.h, overflow: "hidden", opacity: contentIn * contentOut }}>
+        {/* 02/12 (chủ kênh, W49): beat `slot: false` (chỉ có voice) → KHÔNG ô mặt → nội dung TOÀN KHUNG, không co né ô */}
+        <div data-noi-dung="" style={{ position: "absolute", left: kh.x, top: kh.y, width: kh.w,
+          height: kh.h, overflow: "hidden", opacity: contentIn * contentOut }}>
           <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, transformOrigin: "0 0",
-            transform: KHUNG_AN_TOAN.s === 1 ? undefined : `scale(${KHUNG_AN_TOAN.s})` }}>{children}</div>
+            transform: kh.s === 1 ? undefined : `scale(${kh.s})` }}>{children}</div>
         </div>
        </AbsoluteFill>
       </AbsoluteFill>
@@ -110,7 +112,7 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
   const mixT = tIn !== undefined && kIn !== "slot" ? { k: kIn!, t: tIn, dir: "in" as const }
     : tOut !== undefined && kOut !== "slot" ? { k: kOut!, t: tOut, dir: "out" as const } : undefined;
   return (
-    <AbsoluteFill data-khung-hinh="" style={{ background: "#000" }}>
+    <AbsoluteFill data-khung-hinh="" data-khong-mat={noMat ? "" : undefined} style={{ background: "#000" }}>
       {mixT ? <XfMix kind={mixT.k} t={mixT.t} dir={mixT.dir} face={<FaceLayer id={id} p={0} />} anim={anim} focus={beat(id).trans_focus && raKhung(...beat(id).trans_focus!)} /> : anim}
       {studio && !(slot as { an?: boolean }).an && (
         <div data-kiem-bo="" style={{ position: "absolute", left: slot.x, top: slot.y, width: slot.w, height: slot.h, borderRadius: slot.radius,
