@@ -158,6 +158,8 @@ def cmd_build(a):
         if b["label"] != "ANIM":
             continue
         clip = P / "out" / f"{b['id']}_{'slot' if b.get('slot', True) else 'full'}.mp4"
+        if not clip.exists() and (P / "out" / f"{b['id']}_slot.mp4").exists():   # 02/12: render_all luôn ghi _slot (cả beat slot:false)
+            clip = P / "out" / f"{b['id']}_slot.mp4"
         if not clip.exists():
             sys.exit(f"thiếu clip {clip} — render đoạn {b['id']} trước")
         _, _, _, nclip = probe(clip)
