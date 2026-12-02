@@ -809,6 +809,7 @@ def sau_edit(W):
         # 02/12 (chủ kênh): STORYBOARD duyệt CÙNG bản cắt — lần đầu: giao minh họa GĐ1 ngay (gói chưa khóa) → storyboard → GỬI
         # CHỦ KÊNH 1 lần (bản cắt + storyboard). Lần sau (sửa cắt theo góp ý): làm lại storyboard trên bản cắt mới.
         st["dang_sua"] = [x for x in st.get("dang_sua", []) if x != "cat"]
+        st.pop("cho_duyet", None)            # chưa gửi chủ kênh — sẽ gửi cùng storyboard
         ghi_st(W, st)
         # GĐ1 đã "giao" nhưng chưa có kết quả nào (agent chưa chạy / phiên mất agent) → giao lại, không coi là đã xong
         if not st.get("gd1_da_giao") or (not (W / "gd1_kiem.json").exists() and not (W / "ban_giao_gd1.md").exists()):
