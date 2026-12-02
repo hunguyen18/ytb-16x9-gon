@@ -810,7 +810,8 @@ def sau_edit(W):
         # CHỦ KÊNH 1 lần (bản cắt + storyboard). Lần sau (sửa cắt theo góp ý): làm lại storyboard trên bản cắt mới.
         st["dang_sua"] = [x for x in st.get("dang_sua", []) if x != "cat"]
         ghi_st(W, st)
-        if not st.get("gd1_da_giao"):
+        # GĐ1 đã "giao" nhưng chưa có kết quả nào (agent chưa chạy / phiên mất agent) → giao lại, không coi là đã xong
+        if not st.get("gd1_da_giao") or (not (W / "gd1_kiem.json").exists() and not (W / "ban_giao_gd1.md").exists()):
             tin = _news_kich_ban(W, st)
             st.update(gd1_da_giao=True, gd1_som=True)
             ghi_st(W, st)
