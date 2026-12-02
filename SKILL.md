@@ -10,12 +10,17 @@ Bản sao của `ytb-16x9` với 2 thay đổi (chủ kênh chốt 29/11):
    in, tiêu đề hook, chữ nhấn, hiệu ứng, SFX. Phần máy sau cắt (xem thử 1080p, −14 LUFS, words_final/.srt, ô mặt, voice) =
    1 lệnh `scripts/chang_b.py` như cũ, để gói bàn giao cho minh họa giữ đúng dạng.
 2. **Không cổng 1, không ytb-sua-cat, không phép đo `do_xong`/4K ăn may**: chủ kênh xem bản xem thử rồi "duyệt" hoặc góp ý.
-   Minh họa CHỈ bắt đầu sau khi chủ kênh duyệt. Agent minh họa giữ nguyên mọi luật ký hiệu kịch bản.
+   Agent minh họa giữ nguyên mọi luật ký hiệu kịch bản. **02/12:** cảnh có minh họa → minh họa GĐ1 chạy NGAY sau khi cắt xong
+   (chưa render 4K), chủ kênh duyệt bản cắt + STORYBOARD (ảnh nháp từng cảnh) trong 1 lần; 4K + chặng C chỉ sau "duyệt".
+   Chữ trên hình qua `chu()` → chủ kênh sửa không tốn agent (`chu.json`).
 
 Phiên chính (bạn) là NGƯỜI ĐIỀU PHỐI: chạy `dieu_phoi.py` ở mỗi ranh giới, gọi agent với ĐÚNG lời giao nó in ra, rồi chờ.
 Agent: `ytbg-edit`, `ytbg-minh-hoa`, `ytbg-news`, `ytbg-sua-canh`, `ytbg-soat` (chỉ cổng 2). File `agents/*.md` đã là system
 prompt — KHÔNG bảo agent đọc lại. `S` = `<skill>/scripts`. Luôn `export PYTHONIOENCODING=utf-8`.
 Tiêu chí cổng 2: bảng TIÊU CHÍ trong `kinh-nghiem/nhat-ky.md` (dòng Cổng 2).
+**BÀI HỌC** (`bai-hoc.md`, 01/12): lỗi đã gặp + cách làm đúng — agent edit đọc trước khi cắt; sau MỖI góp ý của chủ kênh /
+lỗi tự phát hiện, phiên chính thêm 1 dòng vào đúng mục (Grep trước, trùng thì thêm tên video). Phiên chính sau `sau_edit`:
+xem 1 khung ở MỖI đoạn `doan_kich_ban.json` (FACE = mặt toàn khung) và mọi dòng `?  khẩu hình` của `bat_dau` trước khi gửi.
 
 > **Tiếng và khẩu hình khớp 100%** — mọi đoạn, mọi mối nối, cả mặt trong ô minh họa.
 > **Phần chủ kênh đã duyệt là CHUẨN, bị khóa** (`khoa.json`); agent minh họa làm khớp chuẩn đó, cổng 2 chỉ soát minh họa.
@@ -64,10 +69,23 @@ lại: cảnh đã có giữ nguyên, chỉ thêm cảnh mới. `!!` chưa có d
 1. **Nhận việc**: hỏi gộp 1 lần những gì chưa biết (§2). Rồi (chạy nền — nhận giọng nguồn ~1'):
    `python $S/dieu_phoi.py bat_dau --tuan "<thư mục tuần>" --canh NN --loai A|B|C|V [--voice …] [--ten-rieng "…"] [--yeu-cau "…"] [--cho-kich-ban] [--khong-minh-hoa] [--lat co|khong]`
    → quét cảnh (video quay, mẫu S/D, phần kịch bản #NN) + tạm cảnh + lật gương theo chậu cây + nhận giọng large-v3 → in LỜI GIAO
-   edit. Mỗi cảnh = 1 luồng riêng (<O> = `<tuần>\_may\NN`); làm nhiều cảnh thì chạy lần lượt từng cảnh.
+   edit. Mỗi cảnh = 1 luồng riêng (<O> = `<tuần>\_may\NN`); nhiều cảnh → mỗi cảnh 1 phiên riêng (mục CẢ TUẦN), cùng phiên thì
+   lần lượt. Tùy chọn `--phong-cach <tên>` (mục PHONG CÁCH).
 2. **Agent edit**: `Agent(subagent_type: "ytbg-edit", prompt: <lời giao>)`. Chờ `TRẠNG THÁI: CHỜ CHỦ KÊNH DUYỆT` (`CẦN HỎI` →
    hỏi chủ kênh, trả lời bằng SendMessage). Thư mục cảnh cố định (không đổi tên).
-3. `python $S/dieu_phoi.py sau_edit "<O>"` → kiểm đủ file gói → in khối **GỬI CHỦ KÊNH** (bản xem thử ở `3_ban_cat\NN_xem_thu.mp4` + .srt) → gửi NGUYÊN khối
+3. `python $S/dieu_phoi.py sau_edit "<O>"` → kiểm đủ file gói →
+   - **Cảnh CÓ minh họa (02/12 — STORYBOARD duyệt CÙNG bản cắt):** lần đầu in lời giao **minh họa GĐ1 SỚM** (gói chưa khóa) →
+     `ytbg-minh-hoa` MỚI → `CHỜ KHÓA GÓI` (+ `news` nếu cần) → CHẠY NỀN `python $S/dieu_phoi.py storyboard "<O>"` (dời mốc nếu
+     bản cắt đổi → verify → nháp 1080p 1 tiến trình → trang `3_ban_cat\NN_storyboard.html`: video bản cắt + mỗi đoạn 3 ảnh nháp,
+     lời, ý tưởng, ô CHỮ TRÊN HÌNH sửa được, ô góp ý) → in khối GỬI CHỦ KÊNH (bản cắt + storyboard). Lỗi verify / nháp → lời
+     giao sửa cho agent minh họa → lại `storyboard`.
+     Chủ kênh dán khối góp ý từ trang ([CẮT] [STORYBOARD] [CHỮ]) → GHI NGUYÊN VĂN vào `<O>\_work\gop_y_trang.txt` (Write) →
+     `python $S/dieu_phoi.py gop_y_chung "<O>" --file "<O>\_work\gop_y_trang.txt"` → CHỮ ghi `chu.json` ngay (không agent) ·
+     CẮT → agent edit · STORYBOARD → agent minh họa GĐ1 (SendMessage; không còn → MỚI) — gọi 2 agent SONG SONG; edit trả →
+     `sau_edit`; minh họa trả `CHỜ KHÓA GÓI`; cả hai xong → `storyboard` (tự từ chối khi còn agent chưa xong). Góp ý viết tay:
+     `gop_y` (cắt) / `gop_y_sb --noi-dung "b05: …"` (hình) / `sua_chu --noi-dung "b03.khoa = chữ"` (chữ).
+     "duyệt" → `duyet` (4K + khóa) → thẳng CHẶNG C (GĐ1 đã xong).
+   - **Cảnh KHÔNG minh họa:** in khối **GỬI CHỦ KÊNH** (bản xem thử ở `3_ban_cat\NN_xem_thu.mp4` + .srt) → gửi NGUYÊN khối
    cho chủ kênh, CHỜ trả lời:
    - **góp ý** → `python $S/dieu_phoi.py gop_y "<O>" --noi-dung "<nguyên văn>"` → SendMessage lời giao đó cho ĐÚNG agent edit của
      video (không còn → `ytbg-edit` MỚI) → trả CHỜ CHỦ KÊNH DUYỆT → lại bước 3.
@@ -91,6 +109,29 @@ kich_ban "<O>" --toan-bo 2D` (hoặc `--file <.docx|.txt>`) → in lời giao G�
 → `gop_y` → agent edit → `sau_edit` → duyệt → … (chỉ thêm minh họa: `--minh-hoa --giu-cong1` → `kich_ban`).
 **Ô mặt riêng** (trước duyệt): `dieu_phoi.py o_mat "<O>" --goc duoi_phai --ti-le 0.85` → `sau_edit` gửi lại chủ kênh.
 Mọi `dieu_phoi.py` từ chối (mã 2) → đọc dòng `!! TỪ CHỐI`, làm đúng mốc. Gửi lời giao NGUYÊN VĂN.
+**Chữ trên hình sau khi đã có final** (chủ kênh muốn đổi 1 nhãn): `sua_chu "<O>" --noi-dung "b03.tieu_de = …"` → lệnh in
+`chang_c "<O>" --4k --canh b03` (render lại đúng cảnh + ghép + cập nhật `4_thanh_pham`) — không agent, không cổng 2 lại.
+
+## CẢ TUẦN — mỗi cảnh 1 phiên riêng (02/12)
+Trạng thái mỗi cảnh nằm trong FILE (`_may\NN\_work\dieu_phoi.json`, `log_phien.jsonl`) → phiên nào cũng làm tiếp được.
+- `python $S/dieu_phoi.py trang_thai --tuan "<thư mục tuần>"` = bảng mọi cảnh: mốc · ai giữ việc · việc kế tiếp. Mở phiên MỚI
+  (sau `/clear`, phiên riêng 1 cảnh, thread của Project) → chạy lệnh này TRƯỚC, rồi làm đúng việc kế tiếp; `trang_thai "<O>"` cho 1 cảnh.
+- Chủ kênh nói "làm cả tuần": phiên điều phối tuần chạy `tuan.py tu_kich_ban` (nếu chưa) → mỗi cảnh đủ nguyên liệu 1 PHIÊN
+  RIÊNG, brief: `/ytb-16x9-gon làm cảnh NN của tuần "<thư mục tuần>"` (công cụ mở phiên của app nếu có — đang chạy trong Project
+  thì để Project tạo thread; không có công cụ → in sẵn các dòng đó cho chủ kênh tự mở). Chạy đêm: xin giữ máy không ngủ.
+- Bước NẶNG (nhận giọng, chặng B, chot4k, storyboard, chặng C) tự xếp HÀNG ĐỢI chung máy (`hang_doi.py`, khóa
+  `E:\YTB\_he_thong\khoa_nang.json`) → nhiều phiên song song không tranh GPU / RAM; bước nhẹ (agent đọc, viết cảnh) vẫn song song.
+  Kẹt: `python $S/hang_doi.py xem` (khóa của tiến trình đã chết tự gỡ).
+
+## PHONG CÁCH minh họa (02/12)
+Thư viện `remotion/phong_cach/<tên>/` (phong_cach.json = 8 màu theo vai trò + font; README.md = chuyển động, nên / không nên):
+**MẶC ĐỊNH = BỘ 3 phong cách XEN KẼ theo cụm ý** (chủ kênh chốt 02/12, lấy từ 3 video tham khảo motionvideo.xyz):
+`so-tay-ho-phach` (dạy — đầu bộ, cũng là nền của SCREEN / NEWS) · `mau-khoi-nhip` (nhấn, nền khối màu theo `nen_mau`) · `dem-cam`
+(trình diễn). Agent minh họa ghi `phong_cach` từng beat; verify `!! PC` giữ xen kẽ thật. 1 phong cách cố định cho cả video:
+`bat_dau … --phong-cach claude-toi` (hoặc `toi-trung-tinh`); bộ khác: `--phong-cach a,b,c`. Xem / so sánh (có ảnh mẫu):
+`python $S/phong_cach.py ds | bang`. Phong cách MỚI từ video tham khảo (phiên BẢO TRÌ): `phong_cach.py trich <video> --ten <tên>`
+(hoặc chụp khung trong trình duyệt) → đọc như designer → `tao <tên> --tu <gần nhất>` → sửa json + README → `kiem <tên>` →
+`node remotion/khuon/scripts/phong_cach_mau.mjs` (ảnh mẫu bằng đúng code cảnh). Chỉ lấy phong cách, không chép logo / nhân vật.
 Các mốc cũ `do_xong`, `may_4k`, `sau_cong1`, `sua_nhanh`, `can_edit` đã BỎ (lệnh từ chối).
 
 ## 1. Mặc định cố định — KHÔNG hỏi lại
@@ -150,7 +191,9 @@ Phiên chạy chỉ ghi góp ý của chủ kênh (nguyên văn + mốc) vào `_
 6. Sửa script cổng / `kiem_trong.py` / `verify.ts` / `khoa.py` / `pauses.py` / `cut_qa` / `seg_qa` / `dieu_phoi.py` → BẮT BUỘC
    chạy `python $S/bai_thu.py` — "BẮT ĐỦ" mới dùng. Lỗi mới chủ kênh bắt mà script không bắt → thêm vào bài thử rồi sửa script.
 7. KHO KHỐI HÌNH: sau cổng 2 đạt, chọn khối NHỎ tự tạo mới dùng lại được (người que, đồ vật, giao diện — KHÔNG cả cảnh) trong
-   `_work\anim\src\scenes` → chép vào `remotion/khuon/src/kho/khoi.tsx` (bỏ phụ thuộc riêng của video, ghi nguồn video).
+   `_work\anim\src\scenes` → chép vào `remotion/khuon/src/kho/khoi.tsx` (bỏ phụ thuộc riêng của video, ghi nguồn video) → thêm
+   1 mẫu vào `src/kho/mau.tsx` → `node remotion/khuon/scripts/kho_mau.mjs` (ảnh `E:\YTB\_he_thong\kho_khoi\` + viết lại
+   `src/kho/DANH_MUC.md` — agent minh họa đọc danh mục này thay mã nguồn).
 8. KHO GIAO DIỆN (cảnh SCREEN — dùng lại KHÔNG GIỚI HẠN): sau cổng 2 đạt, chép màn hình mới trong
    `_work\anim\src\kho_giao_dien\` (file .tsx + dòng DANH_MUC.md + mục mới của du_lieu_mo_phong.json) về
    `remotion/khuon/src/kho_giao_dien/`; ảnh mẫu chép sang `E:\YTB\_he_thong\kho_giao_dien\anh_mau\` (không để ảnh trong skill ở ổ C:);

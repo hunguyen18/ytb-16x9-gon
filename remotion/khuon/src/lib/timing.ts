@@ -16,6 +16,12 @@ export type Beat = {
   /** 17/11 — kịch bản có ký hiệu: kiểu dựng của đoạn ANIM. "2D" (mặc định, // \\), "SCREEN" (mô phỏng màn hình Claude,
    *  [[ ]] — kho giao diện src/kho_giao_dien), "3D" ((( ))). Phải khớp _cut/doan_kich_ban.json (kich_ban.py soat). */
   kieu?: "2D" | "SCREEN" | "3D";
+  /** 02/12 — PHONG CÁCH riêng của đoạn (tên trong bộ phong cách của video — anim/phong_cach_bo.json); bỏ trống = phong cách
+   *  đầu bộ. `nen_mau` = vai màu làm NỀN TOÀN KHUNG của đoạn (VD "nhan", "nhan_2", "giay" — phong cách mau-khoi-nhip). */
+  phong_cach?: string;
+  nen_mau?: string;
+  /** nền đổi giữa đoạn — xem src/lib/phong_cach.ts */
+  nen_doi?: { f: number; nen: string; kieu?: "lu" | "quet" | "cat"; x?: number; y?: number; dai?: number }[];
 };
 /** Kiểu chuyển cảnh FACE ↔ ANIM (components/Transition.tsx). */
 export type TransKind = "slot" | "blur" | "zoom" | "sweep" | "grid";

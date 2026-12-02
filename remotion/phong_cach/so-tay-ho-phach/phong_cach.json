@@ -1,0 +1,37 @@
+{
+ "ten": "so-tay-ho-phach",
+ "mo_ta": "Sổ tay giải thích: nền đen ấm có lưới mảnh, nhấn hổ phách phát sáng, nhãn mono nhỏ, chú thích serif nghiêng — một hình chính xuyên suốt, ý mới đắp lên dần.",
+ "khi_nao": "Giải thích cơ chế, quy trình nhiều bước, so sánh số liệu, kiến thức nền — phần 'dạy' của video.",
+ "hop_voi": [
+  "2D",
+  "3D"
+ ],
+ "mau": {
+  "nen": "#0D0C0A",
+  "nen_noi": "#18150F",
+  "vien": "rgba(242,190,110,0.08)",
+  "vien_sang": "rgba(242,169,59,0.50)",
+  "chu": "#F2EDE3",
+  "chu_phu": "#A39D90",
+  "chu_mo": "#5E594F",
+  "nhan": "#F2A93B",
+  "nhan_2": "#4FB8E8",
+  "nhan_3": "#E8553A",
+  "giay": "#F2EDE3"
+ },
+ "tren": {
+  "giay": "#0D0C0A"
+ },
+ "font": {
+  "chu": "Be Vietnam Pro",
+  "tieu_de_serif": "Playfair Display",
+  "nghieng": "Playfair Display",
+  "mono": "JetBrains Mono"
+ },
+ "nen_kieu": "luoi",
+ "dam": 800,
+ "nguon": "phân tích video tham khảo 'Handbook explainer' (motionvideo.xyz, dhanrajdc) 02/12 — chỉ lấy phong cách",
+ "nhan_tren": {
+  "giay": "#B86E0B"
+ }
+}

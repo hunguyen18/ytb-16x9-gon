@@ -3,9 +3,10 @@ import { AbsoluteFill, Easing, getRemotionEnvironment, interpolate, OffthreadVid
 import crop from "../data/face_crop.json";
 import slot from "../data/slot.json";
 import { beat, durationFrames, faceIn, faceOut, nextAnim, TRANS, transIn, transOut } from "../lib/timing";
-import { C, F, H, W } from "../lib/tokens";
+import { C, H, W } from "../lib/tokens";
 import { KHUNG_AN_TOAN, raKhung } from "../lib/khung_an_toan";   // 26/11: KHÔNG qua tokens (lõi khuôn, chang_c đồng bộ)
 import { BG, useXf, XfMix } from "./Transition";
+import { chuPC, lopNen, mau, nenChuyen } from "../lib/phong_cach";   // 02/12: nền / chữ theo phong cách của beat (bộ phong cách)
 
 // Hạt trôi mờ ở nền — vị trí từ seed cố định (xác định theo frame).
 const DOTS = Array.from({ length: 42 }, (_, i) => ({
@@ -82,9 +83,11 @@ export const Stage: React.FC<{ id: string; children: React.ReactNode; plain?: bo
   const contentIn = slotT === undefined ? 1 : interpolate(slotT, [0, 0.35], [0, 1], clamp);
   const zoom = slotT === undefined ? 1 : lerp(0.3, 1, pFace);
   const zoomOrigin = `${slot.x + slot.w / 2}px ${slot.y + slot.h / 2}px`;
+  const nen = lopNen(id, f, BG);           // 02/12: nền theo phong cách + đổi nền giữa đoạn (nen_doi) — toàn khung
 
   const anim = (
-    <AbsoluteFill style={{ background: BG, fontFamily: F.sans, color: C.text }}>
+    <AbsoluteFill style={{ background: nen.duoi, fontFamily: chuPC(id).sans, color: mau(id, f).text }}>
+      {nen.tren && <AbsoluteFill style={nenChuyen(nen as Required<typeof nen>)} />}
       <AbsoluteFill style={{ clipPath: mask }}>
        <AbsoluteFill style={{ transform: zoom === 1 ? undefined : `scale(${zoom})`, transformOrigin: zoomOrigin }}>
         {!plain && <svg data-kiem-bo="" width={W} height={H} style={{ position: "absolute", inset: 0 }}>

@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
-r"""[ytb-16x9-gon] LUỒNG GỌN: bat_dau → ytbg-edit → sau_edit (GỬI CHỦ KÊNH) → gop_y (→ agent edit sửa → sau_edit) | duyet (4K
-+ khóa gói → lời giao minh họa GĐ1) → news → chang_c → sau_mh2 (cổng 2) → ket_thuc. Mốc do_xong / may_4k / sau_cong1 / sua_nhanh /
-can_edit ĐÃ BỎ (dòng mô tả cũ bên dưới giữ để tra cứu).
+r"""[ytb-16x9-gon] LUỒNG GỌN (02/12 — storyboard duyệt CÙNG bản cắt):
+  bat_dau → ytbg-edit → sau_edit → (cảnh có minh họa) ytbg-minh-hoa GĐ1 SỚM → [news] → storyboard (GỬI CHỦ KÊNH: bản cắt +
+  trang storyboard) → gop_y_chung --file (CẮT → agent edit · STORYBOARD → agent minh họa · CHỮ → chu.json) → … → storyboard
+  | duyet (4K + khóa gói) → chang_c → sau_mh2 (cổng 2) → ket_thuc.   Cảnh KHÔNG minh họa: sau_edit gửi bản cắt như cũ.
+  python dieu_phoi.py storyboard  <O> [--canh b03,b07]   # (NỀN) dời mốc nếu bản cắt đổi → verify → nháp 1080p → trang HTML
+  python dieu_phoi.py gop_y_chung <O> --file <khối dán từ trang>   # chia góp ý CẮT / STORYBOARD / CHỮ
+  python dieu_phoi.py gop_y_sb    <O> --noi-dung "b05: … | b07: …" # góp ý hình viết tay → agent minh họa GĐ1
+  python dieu_phoi.py sua_chu     <O> --noi-dung "b03.tieu_de = …" | --file <f>   # đổi CHỮ TRÊN HÌNH, không agent
+  python dieu_phoi.py trang_thai  --tuan <thư mục tuần> | <O>   # bảng mọi cảnh: mốc · ai giữ việc · lệnh kế tiếp
+Bước nặng (nhận giọng, chặng B, chot4k, storyboard, chặng C) xếp HÀNG ĐỢI chung máy (hang_doi.py) — nhiều cảnh chạy song song an toàn.
+Mốc do_xong / may_4k / sau_cong1 / sua_nhanh / can_edit ĐÃ BỎ (dòng mô tả cũ bên dưới giữ để tra cứu).
 
 dieu_phoi — MỖI RANH GIỚI CỦA LUỒNG = 1 LỆNH (chốt 17/11). Phiên chính (phiên CHẠY) chỉ gọi lệnh này rồi gửi đúng lời giao
 nó in ra — không tự ghép lời giao, không tự chạy script chặng, không chép nhận định của agent sang cổng.
@@ -81,7 +89,8 @@ sys.path.insert(0, str(S))
 import han_muc  # noqa: E402
 
 MOC = ("bat_dau", "sau_edit", "do_xong", "may_4k", "news", "sau_cong1", "chang_c", "sau_mh2", "ket_thuc", "han_muc", "chi_phi",
-       "can_edit", "ghi_cong", "ghi_tu_kiem", "gd1_kiem", "gop_y", "kich_ban", "o_mat", "mo_goi", "duyet", "sua_nhanh", "hoc", "don_canh")
+       "can_edit", "ghi_cong", "ghi_tu_kiem", "gd1_kiem", "gop_y", "kich_ban", "o_mat", "mo_goi", "duyet", "sua_nhanh", "hoc", "don_canh",
+       "storyboard", "gop_y_sb", "gop_y_chung", "sua_chu", "trang_thai")
 
 
 def arg(name, default=None):
@@ -292,6 +301,9 @@ def bat_dau():
     loai = (arg("--loai") or (nl or {}).get("loai") or "A").upper()
     if loai not in ("A", "B", "C", "V"):
         tu_choi("--loai phải là A, B, C hoặc V")
+    for _pc in (arg("--phong-cach") or "").split(","):     # 02/12: 1 tên hoặc BỘ "a,b,c" (xen kẽ theo đoạn)
+        if _pc.strip() and not (SK / "remotion" / "phong_cach" / _pc.strip() / "phong_cach.json").exists():
+            tu_choi(f"không có phong cách \"{_pc.strip()}\" — xem: python phong_cach.py ds")
     t0 = time.time()
     rc, out = chay(["ffprobe", "-v", "error", "-count_packets", "-show_entries", "format=duration", "-of", "csv=p=0", V], in_ra=False)
     if rc:
@@ -314,6 +326,10 @@ def bat_dau():
           # 29/11 (chủ kênh chốt): sub ra file .srt (không in hình) trừ khi --sub-in; loại A/V dừng chờ chủ kênh DUYỆT bản
           # cắt sau cổng 1 (trước khóa gói / minh họa) trừ khi --khong-duyet
           "sub": "in" if "--sub-in" in sys.argv else "srt",
+          # 02/12: phong cách minh họa (thư viện remotion/phong_cach/<tên>/ — `phong_cach.py ds`); mặc định claude-toi
+          # 02/12 (chủ kênh): mặc định BỘ 3 phong cách xen kẽ theo cụm ý — so-tay-ho-phach (dạy, đầu bộ: SCREEN / NEWS dùng) ·
+          #   mau-khoi-nhip (nhấn) · dem-cam (trình diễn). 1 phong cách cố định: --phong-cach claude-toi
+          "phong_cach": arg("--phong-cach") or "so-tay-ho-phach,mau-khoi-nhip,dem-cam",
           "duyet_chu_kenh": loai in ("A", "V") and "--khong-duyet" not in sys.argv, "bat_dau": datetime.now().astimezone().isoformat(timespec="seconds"),
           # 18/11: lượt đầu của phiên chạy (trước bat_dau) — bảng chi phí tính từ đây, không mất lượt chuẩn bị
           "dau_phien": datetime.fromtimestamp(han_muc.dau_phien(han_muc.nap(), time.time())).astimezone().isoformat(timespec="seconds")}
@@ -378,9 +394,11 @@ def bat_dau():
               "gốc cả cảnh; BÁO chủ kênh")
     # nhận giọng NGUỒN (việc dài biết trước → chạy ngoài agent): large-v3 → src_words.json
     if loai in ("A", "V") and "--bo-nhan-giong" not in sys.argv and not (W / "src_words.json").exists():
-        chay([PY, S / "ram.py", "cho"], st, in_ra=False)
-        t1 = time.time()
-        rc, out = chay([PY, S / "sm_overlay.py", "transcribe", st["video"], "-o", W / "src_words.json", "--model", "large-v3"], st)
+        from hang_doi import nang
+        with nang("nhận giọng large-v3", O):
+            chay([PY, S / "ram.py", "cho"], st, in_ra=False)
+            t1 = time.time()
+            rc, out = chay([PY, S / "sm_overlay.py", "transcribe", st["video"], "-o", W / "src_words.json", "--model", "large-v3"], st)
         print(f"nhận giọng nguồn large-v3: {'OK' if rc == 0 else '!! LỖI'} {time.time() - t1:.0f}s → {W / 'src_words.json'}")
         st["nhan_giong_nguon_giay"] = round(time.time() - t1)
         if rc:
@@ -540,6 +558,11 @@ def gd1_kiem(W):
     (W / "gd1_kiem.json").write_text(json.dumps({"ok": ok, "luc": datetime.now().astimezone().isoformat(timespec="seconds"),
                                                  "loi": loi[:30]}, ensure_ascii=False, indent=1), encoding="utf-8")
     print("GĐ1 OK — verify sạch" if ok else "!! GĐ1 CHƯA XONG — verify còn lỗi (sửa rồi chạy lại lệnh này):\n" + "\n".join(loi[:20]))
+    if ok:                                   # 02/12: sửa storyboard xong → bỏ "sb" khỏi danh sách đang sửa
+        st = doc_st(W)
+        if "sb" in st.get("dang_sua", []):
+            st["dang_sua"] = [x for x in st["dang_sua"] if x != "sb"]
+            ghi_st(W, st)
     sys.exit(0 if ok else 1)
 
 
@@ -577,13 +600,20 @@ def _news_kich_ban(W, st):
     return tin
 
 
-def _loi_giao_gd1(W, st, tin):
-    loi_giao("agent ytbg-minh-hoa MỚI (subagent_type: ytbg-minh-hoa) — GIAI ĐOẠN 1 (chủ kênh ĐÃ DUYỆT bản cắt, gói đã khóa)", [
+def _loi_giao_gd1(W, st, tin, som=False):
+    pc = st.get("phong_cach") or "claude-toi"
+    loi_giao("agent ytbg-minh-hoa MỚI (subagent_type: ytbg-minh-hoa) — GIAI ĐOẠN 1 " + (
+        "(TRƯỚC duyệt — để làm STORYBOARD gửi chủ kênh cùng bản cắt)" if som else "(chủ kênh ĐÃ DUYỆT bản cắt, gói đã khóa)"), [
         f"Thư mục kết quả: {W.parent}",
-        "Giai đoạn 1: chủ kênh đã duyệt bản cắt (thay cổng 1), gói bàn giao ĐÃ KHÓA (khoa.json) là CHUẨN. Giữ nguyên luật ký "
-        "hiệu kịch bản (// \\\\ · [[ ]] · (( )) · << >> · <( )>). Đọc luật, kịch bản, code cảnh, verify — KHÔNG render, KHÔNG "
-        "nhận giọng → ghi "
-        "_work\\ban_giao_gd1.md → trả CHỜ KHÓA GÓI.",
+        ("Giai đoạn 1 SỚM (02/12): bản cắt CHƯA duyệt / chưa khóa — gói hiện tại (bản xem thử 1080p) dùng để viết kịch bản minh "
+         "họa + code cảnh; chủ kênh sẽ duyệt bản cắt và STORYBOARD (ảnh nháp từng cảnh) CÙNG LÚC. Chạy `anim.py prep <W> --som`. "
+         if som else
+         "Giai đoạn 1: chủ kênh đã duyệt bản cắt (thay cổng 1), gói bàn giao ĐÃ KHÓA (khoa.json) là CHUẨN. ")
+        + "Giữ nguyên luật ký hiệu kịch bản (// \\\\ · [[ ]] · (( )) · << >> · <( )>). Đọc luật, kịch bản, code cảnh, verify — KHÔNG "
+        "render (storyboard do phiên chính chạy bằng script), KHÔNG nhận giọng. MỌI chữ hiện trên hình qua chu(ID, \"khoa\", "
+        "\"…\") (verify báo !! CHU). → ghi _work\\ban_giao_gd1.md → gd1_kiem → trả CHỜ KHÓA GÓI.",
+        f"Phong cách: {pc} — đọc anim/phong_cach.md" + (" (BỘ nhiều phong cách: mỗi beat ANIM ghi `phong_cach`, xen kẽ theo "
+        "cụm ý; trong cảnh `const C = mau(ID); const T = chuPC(ID);` — verify báo !! PC)" if "," in pc else " (màu đã nạp vào tokens.ts C)"),
         f"Lệnh tạm: {st['export']}",
         f"Yêu cầu riêng: {st.get('yeu_cau') or 'không'}",
     ] + ([f"Kịch bản ký hiệu: {W / 'kich_ban.txt'} (nạp sau khi cắt — `kich_ban.py gioi` gióng vào lời đã cắt)"]
@@ -717,6 +747,8 @@ def gop_y(W):
     if st.get("cho_duyet"):              # 29/11: góp ý ở bước duyệt → sửa xong, số đo sạch thì về chủ kênh (không cổng 1 agent)
         st["sau_duyet"] = True
         st.pop("duyet", None)
+    if _co_mh(st) and st.get("gd1_da_giao"):     # 02/12: storyboard đi cùng → sau_edit chờ đủ rồi mới làm lại storyboard
+        st["dang_sua"] = sorted(set(st.get("dang_sua", [])) | {"cat"})
     return _giao_gop_y(W, st, nd)
 
 
@@ -725,6 +757,7 @@ def _giao_gop_y(W, st, nd):
     còn → ytbg-edit MỚI với lời giao dưới) → chang_b → sau_edit gửi lại chủ kênh."""
     O = W.parent
     st.pop("duyet", None)
+    st.pop("cho_duyet", None)            # 02/12: đã góp ý → hết "chờ duyệt" tới khi gửi lại (trang_thai đọc đúng)
     ghi_st(W, st)
     log(W, "gop_y", nd[:200])
     loi_giao("agent ytbg-edit (SendMessage tới agent edit của video này; không còn → subagent_type: ytbg-edit MỚI) — SỬA THEO GÓP Ý", [
@@ -878,6 +911,29 @@ def sau_edit(W):
     if any(hs):
         tu_choi(" · ".join(x for x in hs if x))
     st.pop("duyet", None)
+    if _co_mh(st):
+        # 02/12 (chủ kênh): STORYBOARD duyệt CÙNG bản cắt — lần đầu: giao minh họa GĐ1 ngay (gói chưa khóa) → storyboard → GỬI
+        # CHỦ KÊNH 1 lần (bản cắt + storyboard). Lần sau (sửa cắt theo góp ý): làm lại storyboard trên bản cắt mới.
+        st["dang_sua"] = [x for x in st.get("dang_sua", []) if x != "cat"]
+        ghi_st(W, st)
+        if not st.get("gd1_da_giao"):
+            tin = _news_kich_ban(W, st)
+            st.update(gd1_da_giao=True, gd1_som=True)
+            ghi_st(W, st)
+            log(W, "sau_edit", "bản cắt xong → minh họa GĐ1 sớm (storyboard gửi cùng bản cắt)")
+            print("bản cắt xong — CHƯA gửi chủ kênh: làm storyboard trước để chủ kênh duyệt 1 lần cả hai")
+            _loi_giao_gd1(W, st, tin, som=True)
+            print(f"Minh họa trả CHỜ KHÓA GÓI → (kèm `NEWS cần nguồn: n`: python dieu_phoi.py news \"{O}\" → ytbg-news xong) → "
+                  f"(NỀN) python dieu_phoi.py storyboard \"{O}\"  (→ in khối GỬI CHỦ KÊNH)")
+            print(han_muc.mot_dong()[0]); return
+        log(W, "sau_edit", "bản cắt sửa xong" + (f" — còn chờ: {', '.join(st['dang_sua'])}" if st.get("dang_sua") else ""))
+        if st.get("dang_sua"):
+            print("bản cắt sửa xong — còn chờ agent minh họa sửa storyboard (nó chạy gd1_kiem rồi trả CHỜ KHÓA GÓI) → rồi "
+                  f"(NỀN) python dieu_phoi.py storyboard \"{O}\"")
+        else:
+            print(f"bản cắt sửa xong → (NỀN) python dieu_phoi.py storyboard \"{O}\"  (dời mốc cảnh theo bản cắt mới + ảnh nháp "
+                  "→ khối GỬI CHỦ KÊNH)")
+        print(han_muc.mot_dong()[0]); return
     ghi_st(W, st)
     _cho_duyet(W, st, "agent edit trả CHỜ CHỦ KÊNH DUYỆT")
 
@@ -1110,14 +1166,27 @@ def _cho_duyet(W, st, ly_do):
         bx = Path(st["tuan"]) / "3_ban_cat" / f"{st['canh']}_xem_thu.mp4"
         TU.lien_ket(xem, bx)
         xem = bx
-    print("\n── GỬI CHỦ KÊNH — DUYỆT BẢN CẮT" + (" (chưa minh họa; ô mặt nhỏ là chỗ minh họa sẽ phủ)" if st.get("loai") in ("A", "V") else "") + " ──")
+    sbj = json.loads((W / "storyboard.json").read_text(encoding="utf-8")) if (W / "storyboard.json").exists() else None
+    sb = sbj and Path(sbj["html"]).exists() and sbj.get("ma_cat") == ma
+    print("\n── GỬI CHỦ KÊNH — DUYỆT BẢN CẮT" + (" + STORYBOARD" if sb else
+          " (chưa minh họa; ô mặt nhỏ là chỗ minh họa sẽ phủ)" if st.get("loai") in ("A", "V") else "") + " ──")
+    if sb:
+        print(f"Storyboard (mở bằng trình duyệt — có video bản cắt, ảnh nháp từng cảnh, ô sửa chữ, ô góp ý): {sbj['html']}")
+        print("Góp ý cắt + storyboard + chữ ngay trong trang → bấm \"Sao chép góp ý\" → dán vào đây (hoặc bấm \"Duyệt\").")
     print(f"Bản xem: {xem}" + (f"\nPhụ đề: {srt[0]}" if srt else "") + f"\nGhi chú cắt (giữ có chủ đích): {W / 'cut.json'} (_notes)")
     print("Chủ kênh trả lời: \"duyệt\" — hoặc góp ý (mốc m:ss theo bản xem + việc cần sửa)."
           + (f" Tự cắt trên CapCut: lưu {st['canh']}_capcut.mp4 vào 3_ban_cat (chưa nhận tự động — báo phiên chính)."
              if st.get("tuan") else ""))
     print("──")
-    print(f"→ chủ kênh \"duyệt\": (NỀN) python dieu_phoi.py duyet \"{O}\"   (4K + khóa gói → lời giao agent minh họa)")
-    print(f"→ chủ kênh góp ý: python dieu_phoi.py gop_y \"{O}\" --noi-dung \"<nguyên văn góp ý>\"   (→ agent edit sửa)")
+    print(f"→ chủ kênh \"duyệt\": (NỀN) python dieu_phoi.py duyet \"{O}\"   (4K + khóa gói → "
+          + ("chặng C" if sb else "lời giao agent minh họa") + ")")
+    if sb:
+        print(f"→ chủ kênh dán khối góp ý từ trang: GHI NGUYÊN VĂN vào {W / 'gop_y_trang.txt'} (công cụ Write) → python dieu_phoi.py "
+              f"gop_y_chung \"{O}\" --file \"{W / 'gop_y_trang.txt'}\"   (tự chia: CẮT → agent edit · STORYBOARD → agent minh họa · "
+              "CHỮ → ghi chu.json, không agent)")
+        print(f"→ góp ý viết tay: phần cắt → gop_y \"{O}\" --noi-dung \"…\" · phần hình → gop_y_sb \"{O}\" --noi-dung \"b05: …\"")
+    else:
+        print(f"→ chủ kênh góp ý: python dieu_phoi.py gop_y \"{O}\" --noi-dung \"<nguyên văn góp ý>\"   (→ agent edit sửa)")
     print(han_muc.mot_dong()[0])
 
 
@@ -1351,7 +1420,9 @@ def _khoa_goi(W, st):
     O = W.parent
     print("chạy chot4k.py (render 4K bản cắt đã duyệt ĐÚNG 1 lần) … ~3–10'", flush=True)
     t0 = time.time()
-    rc, out = chay([PY, S / "chot4k.py", W, st["video"], "--bo-kiem-cong"], st)
+    from hang_doi import nang
+    with nang("chot4k (render 4K bản cắt)", O):
+        rc, out = chay([PY, S / "chot4k.py", W, st["video"], "--bo-kiem-cong"], st)
     if rc:
         log(W, "duyet", "!! chot4k lỗi", {"giay": round(time.time() - t0)})
         print("!! chot4k.py báo lỗi → DỪNG, báo chủ kênh:\n" + "\n".join(out.splitlines()[-8:])); sys.exit(1)
@@ -1366,11 +1437,205 @@ def _khoa_goi(W, st):
         print(f"CHỜ KỊCH BẢN: chủ kênh chỉ định ký hiệu → python dieu_phoi.py kich_ban \"{O}\" --toan-bo 2D | --file <.docx|.txt>"
               " (lệnh đó in lời giao minh họa GĐ1)")
         print(han_muc.mot_dong()[0]); return
+    if st.get("gd1_som"):                    # 02/12: GĐ1 đã làm trước duyệt (storyboard chủ kênh đã duyệt cùng bản cắt)
+        st["storyboard_duyet"] = True
+        ghi_st(W, st)
+        if (W / "news_can_nguon.json").exists() and not (W / "news_da_tim.json").exists():
+            print(f"còn NEWS cần nguồn → python dieu_phoi.py news \"{O}\" → ytbg-news xong → (NỀN) python dieu_phoi.py chang_c \"{O}\"")
+        else:
+            print(f"GĐ1 + storyboard đã duyệt → (NỀN) python dieu_phoi.py chang_c \"{O}\"  (khoa → retime → nháp → ytbg-sua-canh → 4K)")
+        print(han_muc.mot_dong()[0]); return
     tin = _news_kich_ban(W, st)
     st["gd1_da_giao"] = True
     ghi_st(W, st)
     _loi_giao_gd1(W, st, tin)
     _sau_gd1(O)
+    print(han_muc.mot_dong()[0])
+
+
+def _co_mh(st):
+    """02/12: cảnh CÓ minh họa (loại A/V, có ký hiệu, không chờ kịch bản) → storyboard đi cùng bản cắt."""
+    return st.get("loai") in ("A", "V") and not st.get("khong_minh_hoa") and not st.get("cho_kich_ban")
+
+
+# ───────────── storyboard (02/12): chủ kênh duyệt hình minh họa CÙNG bản cắt, trước 4K ─────────────
+def storyboard(W):
+    O = W.parent
+    st = doc_st(W)
+    if not _co_mh(st):
+        tu_choi("cảnh không minh họa — không có storyboard (bản cắt gửi bằng sau_edit)")
+    if (W / "khoa.json").exists():
+        tu_choi("gói đã khóa — storyboard chỉ làm trước duyệt; sửa hình sau khóa: chang_c (nháp) / sua_chu")
+    gk = json.loads((W / "gd1_kiem.json").read_text(encoding="utf-8")) if (W / "gd1_kiem.json").exists() else {}
+    if not gk.get("ok"):
+        tu_choi("minh họa GĐ1 chưa xong (gd1_kiem chưa OK) — chờ agent minh họa trả CHỜ KHÓA GÓI")
+    if st.get("dang_sua"):
+        tu_choi("còn chờ agent sửa xong: " + ", ".join({"cat": "agent edit (sửa cắt → sau_edit)",
+                                                         "sb": "agent minh họa (sửa storyboard → gd1_kiem)"}.get(x, x)
+                                                        for x in st["dang_sua"]))
+    if (W / "news_can_nguon.json").exists() and not (W / "news_da_tim.json").exists():
+        tu_choi(f"còn NEWS cần nguồn — python dieu_phoi.py news \"{O}\" → ytbg-news xong trước")
+    canh = arg("--canh")
+    t0 = time.time()
+    print("chạy storyboard.py dung (dời mốc nếu bản cắt đổi → verify → nháp 1080p → trang duyệt) …", flush=True)
+    rc, out = chay([PY, S / "storyboard.py", "dung", W] + (["--canh", canh] if canh else []), st, in_ra=False)
+    g = round(time.time() - t0)
+    print("\n".join(x for x in out.splitlines() if x.strip()[:3] in ("OK ", "!! ", "?  ") or x.startswith(("STORYBOARD", "   !!")))[-3000:])
+    if rc == 2:
+        tu_choi(out.strip().splitlines()[-1])
+    if rc:
+        log(W, "storyboard", f"!! lỗi ({g}s)", {"giay": g})
+        st["dang_sua"] = sorted(set(st.get("dang_sua", [])) | {"sb"})
+        ghi_st(W, st)
+        loi_giao("agent ytbg-minh-hoa (SendMessage tới agent minh họa GĐ1 của cảnh này; không còn → subagent_type: ytbg-minh-hoa MỚI) "
+                 "— SỬA ĐỂ DỰNG STORYBOARD", [
+                     f"Thư mục kết quả: {O}",
+                     "Lỗi của script storyboard (verify / nháp): " + " | ".join(x.strip() for x in out.splitlines() if "!!" in x)[:1500],
+                     f"Lệnh tạm: {st.get('export', '')}",
+                     "Việc: sửa ĐÚNG cảnh lỗi (đoạn chứa lời đổi sau khi sửa cắt: xem lại anchors + nội dung), cập nhật "
+                     "ban_giao_gd1.md, chạy gd1_kiem tới GĐ1 OK → trả CHỜ KHÓA GÓI. KHÔNG render.",
+                 ])
+        print(f"Agent trả CHỜ KHÓA GÓI → (NỀN) python dieu_phoi.py storyboard \"{O}\"")
+        print(han_muc.mot_dong()[0]); sys.exit(1)
+    log(W, "storyboard", f"xong ({g}s)", {"giay": g})
+    _cho_duyet(W, st, "storyboard xong")
+
+
+def _ghi_gop_y(W, st, nd, loai="bản cắt"):
+    with open(W / "gop_y.md", "a", encoding="utf-8") as fp:
+        fp.write(f"\n## {datetime.now():%d/%m/%Y %H:%M} — chủ kênh góp ý {loai}\n- Nguyên văn: \"{nd}\"\n")
+
+
+def _giao_gop_y_sb(W, st, sb):
+    """góp ý STORYBOARD → agent minh họa GĐ1 sửa đúng beat được chỉ (không render) → gd1_kiem → CHỜ KHÓA GÓI → storyboard."""
+    O = W.parent
+    st["dang_sua"] = sorted(set(st.get("dang_sua", [])) | {"sb"})
+    st.pop("duyet", None)
+    st.pop("cho_duyet", None)            # đã góp ý → hết "chờ duyệt" tới khi storyboard gửi lại
+    ghi_st(W, st)
+    dong = [f"{b}: {t}" for b, t in sb.items()]
+    _ghi_gop_y(W, st, " | ".join(dong), "storyboard")
+    log(W, "gop_y_sb", " | ".join(dong)[:200])
+    loi_giao("agent ytbg-minh-hoa (SendMessage tới agent minh họa GĐ1 của cảnh này; không còn → subagent_type: ytbg-minh-hoa MỚI) "
+             "— SỬA THEO GÓP Ý STORYBOARD", [
+                 f"Thư mục kết quả: {O}",
+                 f"GÓP Ý STORYBOARD CỦA CHỦ KÊNH (nguyên văn, cũng ở {W / 'gop_y.md'}):",
+                 *[f"  {x}" for x in dong],
+                 f"Lệnh tạm: {st.get('export', '')}",
+                 "Việc: sửa ĐÚNG các đoạn được chỉ (beats.json idea + file cảnh .tsx; '_chung' = góp ý chung cho mọi cảnh), giữ "
+                 "nguyên đoạn khác; chữ trên hình qua chu(); cập nhật ban_giao_gd1.md + beats_bang.md → gd1_kiem tới GĐ1 OK → "
+                 "trả CHỜ KHÓA GÓI kèm danh sách beat đã sửa. KHÔNG render (storyboard do phiên chính chạy).",
+             ])
+
+
+def gop_y_sb(W):
+    st = doc_st(W)
+    nd = arg("--noi-dung")
+    if not nd:
+        tu_choi("cần --noi-dung \"b05: … | b07: …\" (nguyên văn góp ý storyboard)")
+    if (W / "khoa.json").exists():
+        tu_choi("gói đã khóa — góp ý hình sau khóa: báo phiên chính (chang_c nháp / ytbg-sua-canh)")
+    sb = {}
+    for x in re.split(r"\s*\|\s*|\n", nd):
+        m = re.match(r"^\s*(\w+)\s*(\([^)]*\))?\s*:\s*(.+)$", x)
+        if m and m[1] != "_chung":
+            sb[m[1]] = (sb.get(m[1], "") + " " + m[3]).strip()
+        elif x.strip():
+            sb["_chung"] = (sb.get("_chung", "") + " " + x.strip()).strip()
+    _giao_gop_y_sb(W, st, sb)
+    print(f"Agent trả CHỜ KHÓA GÓI → (NỀN) python dieu_phoi.py storyboard \"{W.parent}\"")
+    print(han_muc.mot_dong()[0])
+
+
+def _ap_chu(W, chu):
+    """ghi chữ chủ kênh sửa vào anim/chu.json → trả danh sách beat đổi (khóa lạ → in ?)."""
+    P = W / "anim"
+    f = P / "chu.json"
+    md = json.loads((P / "chu_mac_dinh.json").read_text(encoding="utf-8")) if (P / "chu_mac_dinh.json").exists() else {}
+    da = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    doi = set()
+    for b, o in chu.items():
+        for k, v in o.items():
+            if k not in md.get(b, {}):
+                print(f"?  {b}.{k}: không có trong chu_mac_dinh.json — bỏ qua (cảnh không dùng khóa này)"); continue
+            if v == md[b][k]:
+                da.get(b, {}).pop(k, None)
+            else:
+                da.setdefault(b, {})[k] = v
+            doi.add(b)
+    da = {b: o for b, o in da.items() if o}
+    f.write_text(json.dumps(da, ensure_ascii=False, indent=1), encoding="utf-8")
+    return sorted(doi)
+
+
+def sua_chu(W):
+    """02/12: chủ kênh đổi CHỮ TRÊN HÌNH (không cần agent). --file <khối góp ý / dòng `b03.khoa = chữ`> hoặc --noi-dung.
+    Trước khóa: ghi chu.json → (NỀN) storyboard --canh … · sau final: chang_c --4k --canh … (render lại đúng cảnh + ghép)."""
+    O = W.parent
+    st = doc_st(W)
+    import storyboard as SB
+    nd = Path(arg("--file")).read_text(encoding="utf-8") if arg("--file") else arg("--noi-dung")
+    if not nd:
+        tu_choi("cần --file <khối góp ý> hoặc --noi-dung \"b03.tieu_de = Chữ mới\"")
+    t = SB.tach(nd if "[CHỮ]" in nd else "[CHỮ]\n" + nd)
+    if not t["chu"]:
+        tu_choi("không thấy dòng nào dạng `b03.khoa = chữ mới`")
+    doi = _ap_chu(W, t["chu"])
+    log(W, "sua_chu", f"{sum(len(o) for o in t['chu'].values())} chữ · cảnh {','.join(doi)}")
+    print(f"đã ghi {W / 'anim' / 'chu.json'} — cảnh đổi: {', '.join(doi) or 'không'}")
+    if not doi:
+        return
+    _sau_chu(W, st, doi)
+
+
+def _sau_chu(W, st, doi):
+    O = W.parent
+    cc = json.loads((W / "chang_c.json").read_text(encoding="utf-8")) if (W / "chang_c.json").exists() else {}
+    if cc.get("final") and not (W / "face.mp4").exists():
+        print("!! cảnh đã dọn (don_canh) — không render lại được; chữ mới đã ghi chu.json, cần dựng lại từ đầu chặng C")
+    elif cc.get("final"):
+        print(f"→ (NỀN) python dieu_phoi.py chang_c \"{O}\" --4k --canh {','.join(doi)}   (render lại đúng các cảnh + ghép + "
+              "khoa final; chỉ đổi chữ → không cần cổng 2 lại)" + (f" → ket_thuc \"{O}\" để cập nhật 4_thanh_pham" if st.get("tuan") else ""))
+    elif (W / "khoa.json").exists():
+        print("→ chữ mới sẽ vào ở chặng C (nháp / 4K) — không cần làm gì thêm")
+    else:
+        print(f"→ (NỀN) python dieu_phoi.py storyboard \"{O}\" --canh {','.join(doi)}   (ảnh nháp mới cho các cảnh đổi chữ)")
+
+
+def gop_y_chung(W):
+    """02/12: chủ kênh dán KHỐI GÓP Ý từ trang storyboard ([CẮT] [STORYBOARD] [CHỮ]) → chia việc: CHỮ ghi chu.json ngay (không
+    agent) · CẮT → agent edit (như gop_y) · STORYBOARD → agent minh họa GĐ1. Hai agent chạy SONG SONG (khác file)."""
+    O = W.parent
+    st = doc_st(W)
+    f = arg("--file")
+    if not f or not Path(f).exists():
+        tu_choi("cần --file <khối góp ý chủ kênh dán, ghi nguyên văn>")
+    if (W / "khoa.json").exists():
+        tu_choi("gói đã khóa — dùng mo_goi (sửa cắt) hoặc sua_chu (chữ)")
+    import storyboard as SB
+    t = SB.tach(Path(f).read_text(encoding="utf-8"))
+    viec = []
+    if t["chu"]:
+        doi = _ap_chu(W, t["chu"])
+        viec.append(f"CHỮ: {sum(len(o) for o in t['chu'].values())} ô → chu.json (cảnh {', '.join(doi)})")
+    if t["sb"]:
+        _giao_gop_y_sb(W, st, t["sb"])
+        st = doc_st(W)
+        viec.append(f"STORYBOARD: {len(t['sb'])} đoạn → agent minh họa")
+    if t["cat"]:
+        st["dang_sua"] = sorted(set(st.get("dang_sua", [])) | {"cat"})
+        _ghi_gop_y(W, st, t["cat"])
+        if st.get("cho_duyet"):
+            st["sau_duyet"] = True
+            st.pop("duyet", None)
+        _giao_gop_y(W, st, t["cat"])
+        viec.append("CẮT → agent edit")
+    print("ĐÃ CHIA GÓP Ý: " + " · ".join(viec))
+    if t["sb"] or t["cat"]:
+        print("Gọi các agent ở trên SONG SONG. Agent edit trả → sau_edit; agent minh họa trả CHỜ KHÓA GÓI → khi CẢ HAI xong: "
+              f"(NỀN) python dieu_phoi.py storyboard \"{O}\" (lệnh tự từ chối nếu còn agent chưa xong)")
+    elif t["chu"]:
+        print(f"chỉ đổi chữ → (NỀN) python dieu_phoi.py storyboard \"{O}\" --canh {','.join(doi)}")
     print(han_muc.mot_dong()[0])
 
 
@@ -1433,7 +1698,9 @@ def chang_c(W):
     cmd = [PY, S / "chang_c.py", "4k" if k4 else "nhap", W] + (["--canh", canh] if canh else []) +         (["--chi-ghep"] if k4 and "--chi-ghep" in sys.argv else [])
     t0 = time.time()
     print(f"chạy chang_c.py {'4k' if k4 else 'nhap'}{(' --canh ' + canh) if canh else ''} …", flush=True)
-    rc, out = chay(cmd, st, in_ra=False)
+    from hang_doi import nang
+    with nang("chặng C " + ("4K" if k4 else "nháp"), O):
+        rc, out = chay(cmd, st, in_ra=False)
     g = round(time.time() - t0)
     if rc == 2:
         tu_choi(next((x for x in out.splitlines() if "TỪ CHỐI" in x), out[-300:]).replace("TỪ CHỐI: ", ""))
@@ -1475,6 +1742,10 @@ def chang_c(W):
         print(han_muc.mot_dong()[0]); sys.exit(1)
     log(W, "chang_c", f"final xong ({g}s) — tu_kiem_mh do script ghi", {"giay": g, "final": tt.get("final")})
     print(f"CHẶNG C XONG ({g}s) · final: {tt.get('final')}")
+    if st.get("tuan") and (Path(st["tuan"]) / "4_thanh_pham" / f"{st.get('ten') or st['canh']}.mp4").exists():
+        _dua_thanh_pham(O, st)           # 02/12: final làm lại sau khi đã giao (sua_chu) → cập nhật 4_thanh_pham
+        print("final đã giao trước đó → đã cập nhật 4_thanh_pham; chỉ đổi chữ (sua_chu) thì KHÔNG cần cổng 2 lại")
+        print(han_muc.mot_dong()[0]); return
     print(f"→ python dieu_phoi.py sau_mh2 \"{O}\"   (khoa final lại + lời giao cổng 2)")
     print(han_muc.mot_dong()[0])
 
@@ -1515,6 +1786,92 @@ def sau_mh2(W):
 
 
 # ───────────── ket_thuc ─────────────
+def _buoc_ke(W, ngan=False):
+    """02/12 — trạng thái 1 cảnh đọc từ FILE (không cần nhớ cuộc trò chuyện) → (mốc, ai đang giữ việc, việc kế tiếp).
+    ngan: <O> viết tắt `_may/NN` (bảng cả tuần)."""
+    O = W.parent
+    st = doc_st(W)
+    if not st:
+        return "chưa bắt đầu", "phiên chính", "bat_dau --tuan … --canh NN"
+    lg = [json.loads(x) for x in (W / "log_phien.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()] \
+        if (W / "log_phien.jsonl").exists() else []
+    cuoi = lg[-1]["buoc"] if lg else "bat_dau"
+    q = f"_may/{O.name}" if ngan else f"\"{O}\""
+    if any(x["buoc"] == "ket_thuc" and x.get("ket_qua") == "xong" for x in lg):
+        return "XONG", "chủ kênh", f"xem thành phẩm; chốt rồi → don_canh {q}"
+    if st.get("dang_sua"):
+        ai = " + ".join({"cat": "ytbg-edit", "sb": "ytbg-minh-hoa"}.get(x, x) for x in st["dang_sua"])
+        return "đang sửa theo góp ý: " + ", ".join(st["dang_sua"]), ai, \
+            ("edit trả → sau_edit " + q + " · ") * ("cat" in st["dang_sua"]) + f"xong hết → storyboard {q}"
+    if st.get("cho_duyet"):
+        return "CHỜ CHỦ KÊNH DUYỆT" + (" bản cắt + storyboard" if (W / "storyboard.json").exists() else " bản cắt"), "chủ kênh", \
+            f"duyệt → duyet {q} · góp ý → gop_y_chung / gop_y {q}"
+    cc = json.loads((W / "chang_c.json").read_text(encoding="utf-8")) if (W / "chang_c.json").exists() else {}
+    if cuoi == "sau_mh2" or cc.get("final"):
+        return "cổng 2", "ytbg-soat", f"soát trả → ket_thuc {q}"
+    if (W / "khoa.json").exists():
+        if cc.get("nhap") and not cc.get("final"):
+            return "chặng C (nháp xong)", "ytbg-sua-canh", f"NHÁP OK → chang_c {q} --4k"
+        if st.get("khong_minh_hoa"):
+            return "khóa gói (không minh họa)", "phiên chính", f"ket_thuc {q}"
+        return "đã khóa gói", "phiên chính", f"(NỀN) chang_c {q}"
+    if st.get("gd1_da_giao"):
+        gk = json.loads((W / "gd1_kiem.json").read_text(encoding="utf-8")) if (W / "gd1_kiem.json").exists() else {}
+        if not gk.get("ok"):
+            return "minh họa GĐ1", "ytbg-minh-hoa", f"trả CHỜ KHÓA GÓI → (NỀN) storyboard {q}"
+        return "GĐ1 xong, chưa storyboard", "phiên chính", f"(NỀN) storyboard {q}"
+    if cuoi == "gop_y":
+        return "sửa cắt theo góp ý", "ytbg-edit", f"trả → sau_edit {q}"
+    return "cắt ghép", "ytbg-edit", f"trả CHỜ CHỦ KÊNH DUYỆT → sau_edit {q}"
+
+
+def trang_thai():
+    """python dieu_phoi.py trang_thai --tuan <thư mục tuần> | <O>  — bảng mọi cảnh: mốc · ai giữ việc · lệnh kế tiếp.
+    Dùng khi mở phiên MỚI (sau /clear, phiên riêng từng cảnh) để biết làm tiếp từ đâu."""
+    if arg("--tuan"):
+        T = Path(arg("--tuan"))
+        ds = sorted(p for p in (T / "_may").glob("*") if (p / "_work").is_dir() and not p.name.startswith("_"))             if (T / "_may").is_dir() else []
+        canh = sorted(p.name[:2] for p in (T / "2_nguyen_lieu").glob("*") if p.is_dir() and p.name[:2].isdigit()) \
+            if (T / "2_nguyen_lieu").is_dir() else []
+        print(f"TUẦN {T.name}")
+        da = {p.name for p in ds}
+        for n in canh:
+            if n not in da:
+                print(f"  #{n}  chưa bắt đầu          · phiên chính · bat_dau --tuan \"{T}\" --canh {n}")
+        for p in ds:
+            W = p / "_work"
+            m, ai, ke = _buoc_ke(W, ngan=True)
+            st = doc_st(W)
+            print(f"  #{p.name}  {st.get('ten', '')[:28]:<28} {m:<36} · {ai:<14} · {ke}")
+        print(f"(lệnh: python dieu_phoi.py <việc> \"{T / '_may' / 'NN'}\")")
+        from hang_doi import doc as khoa_doc
+        k = khoa_doc()
+        if k:
+            print(f"bước nặng đang chạy: {k.get('viec')} · {k.get('canh')} · từ {k.get('luc')}")
+        return
+    if len(sys.argv) < 3 or not Path(sys.argv[2]).exists():
+        tu_choi("cần --tuan <thư mục tuần> hoặc <thư mục cảnh _may\\NN>")
+    W = tu_W(sys.argv[2])
+    m, ai, ke = _buoc_ke(W)
+    print(f"{W.parent}\nmốc: {m}\nđang giữ việc: {ai}\nviệc kế tiếp (python dieu_phoi.py …): {ke}")
+    if ai.startswith(("ytbg", "agent")):
+        print("(phiên mới không còn agent cũ → gọi agent MỚI cùng loại; lời giao in lại bằng lệnh của mốc trước, VD gop_y / "
+              "sau_edit / storyboard — các lệnh đọc trạng thái từ file)")
+
+
+def _dua_thanh_pham(O, st):
+    """thành phẩm → <tuần>\\4_thanh_pham\\ bằng liên kết cứng (tên theo cảnh). Gọi lại sau khi final đổi (sua_chu)."""
+    import tuan as TU
+    fin, voi = file_giao(O)
+    TP = Path(st["tuan"]) / "4_thanh_pham"
+    ten = st.get("ten") or st["canh"]
+    TU.lien_ket(fin[0], TP / f"{ten}.mp4")
+    TU.lien_ket(voi[0], TP / f"{ten}_voice.wav")
+    for x in sorted(O.glob("*_sub.srt"))[:1]:
+        TU.lien_ket(x, TP / f"{ten}.srt")
+    print(f"thành phẩm → {TP / (ten + '.mp4')} (+ _voice.wav, .srt)")
+
+
 def ket_thuc(W):
     O = W.parent
     st = doc_st(W)
@@ -1548,14 +1905,7 @@ def ket_thuc(W):
     if not fin or not voi:
         tu_choi("thiếu file giao (final / voice)")
     if st.get("tuan"):                            # 30/11: thứ để đăng → 4_thanh_pham\ (liên kết cứng, tên theo cảnh)
-        import tuan as TU
-        TP = Path(st["tuan"]) / "4_thanh_pham"
-        ten = st.get("ten") or st["canh"]
-        TU.lien_ket(fin[0], TP / f"{ten}.mp4")
-        TU.lien_ket(voi[0], TP / f"{ten}_voice.wav")
-        for x in sorted(O.glob("*_sub.srt"))[:1]:
-            TU.lien_ket(x, TP / f"{ten}.srt")
-        print(f"thành phẩm → {TP / (ten + '.mp4')} (+ _voice.wav, .srt)")
+        _dua_thanh_pham(O, st)
     rc, out = chay([PY, S / "don_tam.py", "don", O], st, in_ra=False)
     don = next((x for x in out.splitlines() if x.startswith("đã dọn")), out.strip()[-200:])
     bang = ghi_chi_phi(W, st)
@@ -1659,6 +2009,8 @@ def main():
         return bat_dau()
     if moc == "han_muc":
         print(han_muc.mot_dong()[0]); return
+    if moc == "trang_thai":
+        return trang_thai()
     if len(sys.argv) < 3 or not Path(sys.argv[2]).exists():
         tu_choi("cần <thư mục kết quả> có thật")
     W = tu_W(sys.argv[2])
@@ -1671,7 +2023,8 @@ def main():
      "sau_mh2": sau_mh2,
      "ket_thuc": ket_thuc, "chi_phi": chi_phi, "can_edit": can_edit, "ghi_cong": ghi_cong, "ghi_tu_kiem": ghi_tu_kiem,
      "gd1_kiem": gd1_kiem, "gop_y": gop_y, "kich_ban": kich_ban_sau, "o_mat": o_mat_rieng, "mo_goi": mo_goi,
-     "duyet": duyet, "sua_nhanh": sua_nhanh, "hoc": hoc, "don_canh": don_canh}[moc](W)
+     "duyet": duyet, "sua_nhanh": sua_nhanh, "hoc": hoc, "don_canh": don_canh,
+     "storyboard": storyboard, "gop_y_sb": gop_y_sb, "gop_y_chung": gop_y_chung, "sua_chu": sua_chu}[moc](W)
 
 
 if __name__ == "__main__":

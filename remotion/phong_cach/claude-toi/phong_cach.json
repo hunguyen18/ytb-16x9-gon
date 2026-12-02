@@ -1,0 +1,20 @@
+{
+ "ten": "claude-toi",
+ "mo_ta": "Một phong cách cho cả video: nền tối gần đen, chữ ngà, nhấn DUY NHẤT màu Clay của Claude (trước 02/12 là mặc định của kênh).",
+ "khi_nao": "Video về Claude, Anthropic, tính năng / giá / mô hình Claude.",
+ "mau": {
+  "nen": "#141413",
+  "nen_noi": "#1C1C1A",
+  "vien": "rgba(250,249,245,0.10)",
+  "vien_sang": "rgba(250,249,245,0.42)",
+  "chu": "#FAF9F5",
+  "chu_phu": "#B0AEA5",
+  "chu_mo": "#6B6A64",
+  "nhan": "#D97757"
+ },
+ "font": {
+  "chu": "Be Vietnam Pro",
+  "tieu_de_serif": "Playfair Display"
+ },
+ "nguon": "bộ màu chính thức Anthropic (Slate / Ivory / Mid Gray / Clay) — luat-gon.md §5"
+}

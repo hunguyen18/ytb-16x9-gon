@@ -2,6 +2,7 @@
 // Cụm neo lấy từ beats.json `anchors` (một nguồn duy nhất — scene dùng at(ID, …) với ĐÚNG các cụm này).
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { at, BEATS, durationFrames, nextAnim, faceOut, TRANS } from "./lib/timing";
 import { KHUNG_AN_TOAN } from "./lib/khung_an_toan";
 
@@ -125,6 +126,52 @@ for (const b of BEATS.filter((x) => x.kind === "news" && !x.vung)) {
     const s = fs.readFileSync(path.join("src/scenes", f), "utf8");
     if (/createPortal|data-khung-hinh|data-noi-dung/.test(s)) { bad++; console.log(`!! MAT: ${f} vẽ ra ngoài / đụng lớp nội dung của Stage (createPortal, data-khung-hinh, data-noi-dung) — cấm`); }
   }
+}
+// 02/12 — CHỮ TRÊN HÌNH SỬA ĐƯỢC: scripts/kiem_chu.mjs gom chu(…) → chu_mac_dinh.json; chữ viết thẳng trong cảnh = !! CHU
+// (chỉ bắt buộc khi thư mục anim có chu.json — video tạo từ 02/12). 02/12 — kho khối: mọi khối export trong kho/khoi.tsx phải có
+// mẫu trong kho/mau.tsx (danh mục có ảnh — scripts/kho_mau.mjs) → thiếu = ? (phiên bảo trì thêm mẫu).
+if (fs.existsSync("scripts/kiem_chu.mjs")) {
+  const r = spawnSync(process.execPath, ["scripts/kiem_chu.mjs"], { encoding: "utf8" });
+  process.stdout.write((r.stdout ?? "") + (r.stderr ?? ""));
+  if (r.status !== 0) bad++;
+}
+// 02/12 — BỘ PHONG CÁCH (phong_cach_bo.json ≥ 2 phong cách): beat ANIM ghi `phong_cach` đúng tên trong bộ; xen kẽ THẬT (≥ 6 đoạn
+// ANIM mà chỉ 1 phong cách = lỗi); cụm > 3 đoạn liền cùng phong cách = ?; cảnh của beat KHÁC phong cách đầu bộ mà không gọi mau(ID)
+// (vẫn lấy C của tokens = màu phong cách đầu bộ → chữ có thể chìm trên nền khác) = lỗi.
+if (fs.existsSync("phong_cach_bo.json")) {
+  const bo = Object.keys(JSON.parse(fs.readFileSync("phong_cach_bo.json", "utf8") || "{}"));
+  if (bo.length >= 2) {
+    const an = BEATS.filter((b) => b.label === "ANIM" && b.kind !== "news" && b.kieu !== "SCREEN");
+    const ten = (b: (typeof BEATS)[number]) => b.phong_cach || bo[0];
+    for (const b of BEATS) if (b.phong_cach && !bo.includes(b.phong_cach)) { bad++; console.log(`!! PC ${b.id}: phong_cach "${b.phong_cach}" không có trong bộ [${bo.join(", ")}]`); }
+    const dung = new Set(an.map(ten));
+    console.log(`bộ phong cách [${bo.join(", ")}]: ${an.length} đoạn ANIM (trừ SCREEN / NEWS) · dùng ${[...dung].join(", ") || "—"}`);
+    if (an.length >= 6 && dung.size < 2) { bad++; console.log(`!! PC: ${an.length} đoạn ANIM mà chỉ 1 phong cách — xen kẽ theo cụm ý (ghi phong_cach từng beat)`); }
+    let chuoi = 1;
+    for (let i = 1; i < an.length; i++) {
+      chuoi = ten(an[i]) === ten(an[i - 1]) ? chuoi + 1 : 1;
+      if (chuoi === 4) console.log(`?  PC: từ ${an[i - 3].id} tới ${an[i].id} ≥ 4 đoạn liền cùng "${ten(an[i])}" — cân nhắc đổi phong cách ở chỗ chuyển ý`);
+    }
+    const sc = !fs.existsSync("src/scenes") ? [] : fs.readdirSync("src/scenes").filter((f) => f.endsWith(".tsx"));
+    for (const f of sc) {
+      const s = fs.readFileSync(path.join("src/scenes", f), "utf8");
+      const id = s.match(/const\s+ID\s*=\s*"(\w+)"/)?.[1];
+      const b = id ? BEATS.find((x) => x.id === id) : undefined;
+      if (b && ten(b) !== bo[0] && !/\bmau\(\s*ID\b/.test(s)) { bad++; console.log(`!! PC ${f} (${id}, phong cách "${ten(b)}"): chưa gọi const C = mau(ID, f) — đang lấy màu phong cách đầu bộ`); }
+      // 02/12 (chủ kênh: phong cách = TOÀN BỘ hình khối + chuyển động, không chỉ màu): cảnh phải dùng bộ component của phong cách
+      const KIT: Record<string, string> = { "so-tay-ho-phach": "so_tay", "mau-khoi-nhip": "mau_khoi", "dem-cam": "dem_cam" };
+      const kit = b && b.kieu !== "SCREEN" && b.kind !== "news" ? KIT[ten(b)] : undefined;
+      if (kit && !new RegExp(`from\\s+"\\.\\./phong_cach/${kit}"`).test(s)) {
+        bad++; console.log(`!! PC ${f} (${id}, "${ten(b!)}"): chưa dùng component nào của src/phong_cach/${kit}.tsx — dựng bằng bộ của phong cách (xem anim/phong_cach.md)`);
+      }
+    }
+  }
+}
+if (fs.existsSync("src/kho/mau.tsx")) {
+  const kho = [...fs.readFileSync("src/kho/khoi.tsx", "utf8").matchAll(/export const ([A-Z]\w*)/g)].map((m) => m[1]);
+  const mau = fs.readFileSync("src/kho/mau.tsx", "utf8");
+  const thieu = kho.filter((k) => !new RegExp(`ten:\\s*"${k}"`).test(mau));
+  if (thieu.length) console.log(`?  kho khối: ${thieu.join(", ")} chưa có mẫu trong src/kho/mau.tsx (danh mục có ảnh)`);
 }
 if (bad) { console.error(`${bad} lỗi`); process.exit(1); }
 console.log("verify: OK");

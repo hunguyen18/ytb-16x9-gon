@@ -1,0 +1,43 @@
+{
+ "ten": "mau-khoi-nhip",
+ "mo_ta": "Khối màu đặc theo nhịp: nền đổi giữa đen, cam đất, xanh rêu, vàng mù tạt, giấy ngà; chữ rất đậm nảy theo nhịp, nhãn mono, serif nghiêng màu cam — mạnh, vui, dứt khoát.",
+ "khi_nao": "Câu chốt, danh sách ngắn, con số ấn tượng, chuyển chương, đoạn cần năng lượng — phần 'nhấn' của video.",
+ "hop_voi": [
+  "2D",
+  "3D"
+ ],
+ "mau": {
+  "nen": "#1B1B19",
+  "nen_noi": "#252522",
+  "vien": "rgba(240,236,228,0.10)",
+  "vien_sang": "rgba(240,236,228,0.42)",
+  "chu": "#F0ECE4",
+  "chu_phu": "#B5B0A6",
+  "chu_mo": "#6E6A62",
+  "nhan": "#D97757",
+  "nhan_2": "#E9CF5B",
+  "nhan_3": "#2F4A37",
+  "giay": "#EDE8DF"
+ },
+ "tren": {
+  "nhan": "#1B1B19",
+  "nhan_2": "#1B1B19",
+  "nhan_3": "#E9CF5B",
+  "giay": "#1B1B19"
+ },
+ "font": {
+  "chu": "Be Vietnam Pro",
+  "tieu_de_serif": "Playfair Display",
+  "nghieng": "Playfair Display",
+  "mono": "JetBrains Mono"
+ },
+ "nen_kieu": "cham",
+ "dam": 900,
+ "nguon": "phân tích video tham khảo 'Self-filling résumé motion reel' (motionvideo.xyz, _elenajoseph_) 02/12 — chỉ lấy phong cách",
+ "nhan_tren": {
+  "nhan": "#2F4A37",
+  "nhan_2": "#C2502E",
+  "nhan_3": "#D97757",
+  "giay": "#D97757"
+ }
+}

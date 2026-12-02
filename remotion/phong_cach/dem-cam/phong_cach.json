@@ -1,0 +1,37 @@
+{
+ "ten": "dem-cam",
+ "mo_ta": "Đêm ra mắt sản phẩm: nền đen sâu có lưới mờ, nhấn cam phát sáng, số đếm lăn, quả cầu chấm, mạng lưới nút, bảng số liệu tối — cảm giác sản phẩm thật đang chạy.",
+ "khi_nao": "Giới thiệu tính năng / công cụ, số liệu tăng trưởng, kết nối nhiều thứ, đoạn 'wow' — phần 'trình diễn' của video.",
+ "hop_voi": [
+  "2D",
+  "3D"
+ ],
+ "mau": {
+  "nen": "#050505",
+  "nen_noi": "#121212",
+  "vien": "rgba(255,255,255,0.07)",
+  "vien_sang": "rgba(255,255,255,0.35)",
+  "chu": "#F5F5F5",
+  "chu_phu": "#9A9A9A",
+  "chu_mo": "#555555",
+  "nhan": "#FF6A1A",
+  "nhan_2": "#8B5CF6",
+  "nhan_3": "#3DDC84",
+  "giay": "#FAFAFA"
+ },
+ "tren": {
+  "giay": "#0A0A0A"
+ },
+ "font": {
+  "chu": "Be Vietnam Pro",
+  "tieu_de_serif": "Playfair Display",
+  "nghieng": "Playfair Display",
+  "mono": "JetBrains Mono"
+ },
+ "nen_kieu": "luoi",
+ "dam": 800,
+ "nguon": "phân tích video tham khảo 'Dub promo video' (motionvideo.xyz, steventey) 02/12 — chỉ lấy phong cách, KHÔNG logo / tên sản phẩm",
+ "nhan_tren": {
+  "giay": "#E8540A"
+ }
+}

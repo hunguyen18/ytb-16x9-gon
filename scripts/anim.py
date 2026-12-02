@@ -86,6 +86,32 @@ def prep(W: Path, som=False, quiet=False):
         else:
             nm.symlink_to(KHUON / "node_modules")
     (P / "_cut").mkdir(exist_ok=True)
+    # 02/12: PHONG CÁCH của video (dieu_phoi.json "phong_cach", mặc định claude-toi) → anim/phong_cach.json (tokens.ts C đọc)
+    # + anim/phong_cach.md (agent minh họa đọc). Project mới chép từ khuôn có sẵn chu.json `{}` (chữ trên hình sửa được —
+    # kiem_chu bắt buộc); project cũ không có chu.json → không bắt buộc (KHÔNG tạo ở đây).
+    # 02/12: BỘ phong cách ("a,b,c") → phong_cach_bo.json {tên: json} (phong_cach.ts: mỗi beat chọn 1) + phong_cach.md gộp
+    #   README của cả bộ; phong_cach.json = phong cách ĐẦU bộ (tokens.ts C mặc định).
+    import json as _j
+    dp = W / "dieu_phoi.json"
+    ds = [x.strip() for x in ((_j.loads(dp.read_text(encoding="utf-8")).get("phong_cach") if dp.exists() else None)
+                              or "claude-toi").split(",") if x.strip()]
+    bo, md = {}, []
+    for pc in ds:
+        PCD = SK / "remotion" / "phong_cach" / pc
+        if not (PCD / "phong_cach.json").exists():
+            if not quiet:
+                print(f"?  không có phong cách {pc} — bỏ qua")
+            continue
+        bo[pc] = _j.loads((PCD / "phong_cach.json").read_text(encoding="utf-8"))
+        if (PCD / "README.md").exists():
+            md.append((PCD / "README.md").read_text(encoding="utf-8"))
+    if bo:
+        (P / "phong_cach.json").write_text(_j.dumps(next(iter(bo.values())), ensure_ascii=False, indent=1), encoding="utf-8")
+        (P / "phong_cach_bo.json").write_text(_j.dumps(bo, ensure_ascii=False, indent=1), encoding="utf-8")
+        dau = (f"# BỘ PHONG CÁCH của video: {', '.join(bo)}\n\nMỗi beat ANIM ghi `phong_cach` (tên dưới) trong beats.json — "
+               "xen kẽ theo CỤM Ý (2–3 đoạn liền cùng phong cách, không đổi giật từng đoạn); SCREEN / NEWS giữ phong cách đầu bộ. "
+               "Trong cảnh: `const C = mau(ID); const T = chuPC(ID);` (src/lib/phong_cach.ts).\n\n" if len(bo) > 1 else "")
+        (P / "phong_cach.md").write_text(dau + "\n\n---\n\n".join(md), encoding="utf-8")
     # ytb-16x9 (15/11): chỉ dựng minh họa trên GÓI ĐÃ KHÓA ở cổng 1 (khoa.py tao). Ô mặt (face.mp4, face_crop.json,
     # slot.json) do agent edit làm sẵn → nối cứng (cùng ổ, không tốn chỗ), KHÔNG làm lại.
     if not som and not (W / "khoa.json").exists():

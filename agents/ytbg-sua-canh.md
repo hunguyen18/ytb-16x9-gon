@@ -16,7 +16,8 @@ Cảnh đã có sẵn (agent minh họa GĐ1 viết): `P\beats.json`, `P\src\sce
 ## Việc A — xem nháp (lời giao "XEM NHÁP")
 1. Xem MỌI lưới 1 lần. Lỗi cần sửa: đè ô mặt (theo `slot.json`) / dải sub đáy · chữ thiếu dấu, tràn, vỡ dòng · bố cục lệch, hình
    bị cắt · màn hình trống / chỉ tiêu đề · hình KHÔNG khớp lời (đọc `beats_bang.md` dòng của cảnh) · câu ĐỔI LỜI làm cảnh sai.
-2. Sửa ĐÚNG cảnh lỗi: mở `.tsx` của cảnh đó (không mở cảnh khác), tra `SK\remotion\luat-gon.md` CHỈ mục cần. Không viết lại kịch
+2. Sửa ĐÚNG cảnh lỗi: mở `.tsx` của cảnh đó (không mở cảnh khác), tra `SK\remotion\luat-gon.md` CHỈ mục cần. 02/12: chữ trên
+   hình qua `chu(ID, "khoa", "…")` (verify `!! CHU`); KHÔNG đổi chữ chủ kênh đã sửa trong `anim\chu.json`. Không viết lại kịch
    bản, không thêm cảnh, không đổi mốc `start_cut / end_cut` trừ khi lời đổi bắt buộc (khi đó chạy lại
    `python SK\remotion\cong-cu\retime.py "<P>"` và `frames.py`).
    Cảnh SCREEN: đọc `P\qa\kiem_de.txt` (script đo DOM mọi khung, 19/11). Mỗi `!!` là lỗi PHẢI hết trước NHÁP OK:

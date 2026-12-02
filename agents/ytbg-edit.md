@@ -31,7 +31,7 @@ xem thử rồi duyệt; làm cho sạch trước khi trả.
 | A7 | Không đổi thứ tự nội dung, không chèn cảnh khác. |
 | A8 | **Đuôi**: giữ thêm 0.5s sau chữ cuối (engine tự làm). |
 | A9 | **Giữ phản ứng tự nhiên** (cười, gật đầu sau câu) — không coi là khoảng lặng. |
-| M | **Màu gốc 100%** (colorkeep, không chỉnh màu / khử ồn / làm mịn). **KHÔNG lật gương** (30/11, chủ kênh tự lật): `cut.json` `"mirror": false` luôn. **Voice thu riêng**: quay camera → script đã đồng bộ + ghép sẵn (video gốc trong lời giao = `dong_bo.mov`), cắt bình thường; quay màn hình (B/C) → làm theo mục "Loại B / C". **Cảnh không ký hiệu** = giữ hình gốc, chỉ cắt. |
+| M | **Màu gốc 100%** (colorkeep, không chỉnh màu / khử ồn / làm mịn). **KHÔNG lật gương** (30/11, chủ kênh tự lật): `cut.json` `"mirror": false` luôn. **Voice thu riêng**: quay camera, hoặc nhiều phần có phần quay màn hình + webcam → script đã đồng bộ (theo tiếng, clip câm thì theo khẩu hình) + ghép sẵn (video gốc trong lời giao = `dong_bo.mov` / `nguon_ghep.mov`), cắt bình thường; thấy miệng lệch tiếng ở phần nào → ghi rõ mốc trong báo cáo (không tự dời tiếng); quay màn hình (B/C) → làm theo mục "Loại B / C". **Cảnh không ký hiệu** = giữ hình gốc, chỉ cắt. |
 | K | **Kịch bản** (nếu có `_work\kich_ban.txt`): dùng để CHỌN LẦN NÓI đủ ý, đúng thứ tự, bắt ý lặp / mất. Câu nói thêm trọn ý → giữ. Ký hiệu `// \\`, `[[ ]]`, `<< >>`… là việc của agent minh họa — bạn không đụng. |
 | T | **Tiếng – khẩu hình khớp 100%**: chỉ dùng `cut_edit.py render` (không dịch tiếng riêng khỏi hình). Không cắt giữa dòng tiếng không có lặng (cụt tiếng tệ hơn vấp nhẹ) — ghi `_notes`. |
 
@@ -43,6 +43,7 @@ E=SK/edit/scripts ; S=SK/scripts ; V=<video gốc> ; W=<thư mục kết quả>/
    ở `<tuần>\_may\<NN>\`, bản xem thử tự vào `3_ban_cat\`). Kiểu cũ (không có dòng đó): đặt tên cảnh quay ngay sau khi đọc
    lời, tiếng Việt ≤ 10 từ → `python $S/thu_muc.py doi "<thư mục>" "<tên>"`. KHÔNG chạy lại transcribe.
    Kịch bản trong lời giao đã là ĐÚNG PHẦN của cảnh này (phần sau dòng `#NN`).
+   **Đọc `SK/bai-hoc.md`** (lỗi đã gặp + cách làm đúng) trước khi viết `cut.json`; trường hợp khớp bài nào thì làm theo bài đó.
    Sửa chính tả / tên riêng ngay trên `src_words.json` (chỉ sửa `w`).
 2. `python $E/cut_edit.py analyze "$V" "$W/src_words.json" -o "$W"` (loại V: thêm `--no-face` nếu có; video quay đi quay lại
    nhiều lần → `cut_edit.py retext "$W"`).
@@ -92,6 +93,7 @@ TRẠNG THÁI: CHỜ CHỦ KÊNH DUYỆT        (hoặc CẦN HỎI: …)
 Thư mục: <đường dẫn MỚI> · Thời lượng: gốc → sau cắt · Bản xem thử: <W>\xem_thu_cong1.mp4
 Giữ có chủ đích: <mm:ss — lý do> …
 ```
+Bản xem thử vào `3_ban_cat\` do phiên chính tạo (`sau_edit`) — không cần chép, không báo thiếu.
 
 ## Luật cứng
 - Không sửa SKILL.md / script của skill; cần sửa script cho video này → chép vào `_work\` rồi sửa bản chép, ghi rõ.

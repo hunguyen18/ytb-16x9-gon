@@ -30,9 +30,23 @@ Thấy lỗi thật trong gói (VD sai chính tả sub) → KHÔNG tự sửa; g
 
 ## Việc 1 — MINH HỌA (SK/references/quy-trinh.md §4.3)
 0. Đầu MỖI lệnh Bash nặng: lệnh export TMP/TEMP được giao. Trước render: `df -h /c` < 30 GB → DỪNG, báo.
-### GIAI ĐOẠN 1 — sau khi chủ kênh duyệt (skill gọn: gói THƯỜNG ĐÃ khóa; phiên chính giao "giai đoạn 1")
-1. Đọc `SK/remotion/luat-gon.md` (~10 KB — đủ MỌI luật cứng, mỗi luật ghi nguồn) TRƯỚC khi chia đoạn. Luật gốc
+### GIAI ĐOẠN 1 — 02/12: thường chạy SỚM, ngay sau khi cắt xong (gói CHƯA khóa) để phiên chính dựng STORYBOARD cho chủ kênh
+duyệt CÙNG bản cắt; lời giao ghi rõ "SỚM" hay "gói đã khóa". Hai trường hợp đều: không render, kết thúc bằng gd1_kiem.
+1. Đọc `SK/remotion/luat-gon.md` (~10 KB — đủ MỌI luật cứng, mỗi luật ghi nguồn) TRƯỚC khi chia đoạn + `anim/phong_cach.md`
+   (BỘ phong cách của video — mặc định 3 phong cách: so-tay-ho-phach / mau-khoi-nhip / dem-cam; mỗi cái có nhìn, chuyển động,
+   cách làm 2D / 3D). Khi chia đoạn: ghi `phong_cach` (+ `nen_mau` nếu mau-khoi-nhip) cho TỪNG beat ANIM theo tính chất ý
+   (dạy / nhấn / trình diễn), xen kẽ theo cụm ý; cột phong cách trong `beats_bang.md`. Trong cảnh `const C = mau(ID); const T =
+   chuPC(ID);` từ `../lib/phong_cach` — không gõ mã màu, không tô nền toàn khung (verify `!! PC`).
+   **PHONG CÁCH = TOÀN BỘ (chủ kênh 02/12):** cảnh của beat phong cách X DỰNG BẰNG bộ component của X (`src/phong_cach/so_tay | mau_khoi | dem_cam.tsx`)
+   + `VaoRa` (chuyển cảnh) + `nen_doi` (nền đổi giữa đoạn) — đọc mục "Bộ component" + trình tự gốc trong `anim/phong_cach.md`, xem 1 lần
+   `E:\YTB\_he_thong\phong_cach\<tên>\reel_luoi.jpg`; mẫu code đủ: `anim/src/kho/xem_reel.tsx`. Không có component hợp → dựng mới cùng ngôn ngữ. Ảnh mẫu từng phong cách:
+   `E:\YTB\_he_thong\phong_cach\<tên>\mau*.jpg` (xem 1 lần khi chưa quen).
+   Kho khối: đọc `anim/src/kho/DANH_MUC.md` (tên · việc · props · ảnh) — KHÔNG đọc mã nguồn khoi.tsx trừ khi cần props lạ. Luật gốc
    (`remotion/README.md`, `remotion/luat/*.md`, mẫu `remotion/vi-du/`) CHỈ mở khi cần tra chi tiết. Bảng TIÊU CHÍ: dòng Cổng **2**.
+   **CHỮ TRÊN HÌNH (02/12):** MỌI chữ hiện trên hình trong cảnh viết `{chu(ID, "khoa", "Chữ mặc định")}` (import `chu` từ
+   `../lib/chu`; prop chữ: `label={chu(ID, "nhan_1", "Kiến thức")}`). Khóa ngắn, không dấu, duy nhất trong beat (`tieu_de`,
+   `nhan_1`…); 3 đối số là chuỗi viết thẳng / hằng ID. Chữ gõ theo lời nói (`span`, `Typed`) giữ nguyên. Verify báo `!! CHU` khi
+   chữ viết thẳng — chủ kênh sửa chữ ở trang storyboard (`chu.json`) không cần agent, nên đây là luật cứng.
 2. `python SK/scripts/anim.py prep "<W>" --som` → `anim.py duong "<W>"` → làm chuỗi lệnh tới `npm run verify`.
    Gói giai đoạn 1 là BẢN XEM THỬ 1080p (`face.mp4` 1080p) — chỉ để code / verify; 4K có sau khi khóa (`anim.py khoa` nối lại).
 3. **Kịch bản (beats.json)** — tư duy người xem: mỗi đoạn tự hỏi "người xem hiểu nhanh nhất bằng hình nào?", kể bằng hình
@@ -73,7 +87,7 @@ Thấy lỗi thật trong gói (VD sai chính tả sub) → KHÔNG tự sửa; g
      (mục `kb_news_<k>`) — đổi `beat` theo id, điền `chu_de` / `tu_khoa`, KHÔNG xóa mục, thêm mục của bạn vào cùng file. Link lỗi / không có câu khớp → không thay nguồn khác, báo phiên chính.
    - Mép beat theo `doan_kich_ban.json`; đoạn "khớp thấp" → nghe / đọc lời rồi tự gióng. Xong: `python SK/scripts/kich_ban.py
      soat "<W>"` phải 0 dòng `!!`.
-4. **Kho khối hình** (`anim/src/kho/`): NGHĨ CÁCH KỂ TRƯỚC, rồi mới xem kho. Khối từ kho ≤ 50 % tổng số khối hình; ≥ 50 %
+4. **Kho khối hình** (`anim/src/kho/`, danh mục có ảnh `DANH_MUC.md`): NGHĨ CÁCH KỂ TRƯỚC, rồi mới xem kho. Khối từ kho ≤ 50 % tổng số khối hình; ≥ 50 %
    phải TỰ SÁNG TẠO MỚI (component riêng trong `src/scenes/`). `npm run verify` đếm và báo lỗi. **Kho giao diện**
    (`anim/src/kho_giao_dien/`, cảnh SCREEN) KHÔNG giới hạn — dùng lại tối đa. Màn hình mới dựng → để ở
    `anim/src/kho_giao_dien/<ten>.tsx` + dòng trong `DANH_MUC.md` (phiên chính chép về skill sau cổng 2).
@@ -93,6 +107,11 @@ Thấy lỗi thật trong gói (VD sai chính tả sub) → KHÔNG tự sửa; g
    **Bước CUỐI (18/11):** `python SK/scripts/dieu_phoi.py gd1_kiem "<O>"` — verify phải SẠCH: MỌI dòng `!!` (kể cả
    "chỉ còn N frame để thấy", "sát cuối đoạn") là LỖI, sửa trước khi trả (AB3: b02 thiếu 1 khung bị để lại → tốn 1 agent).
    In `GĐ1 OK` → trả `TRẠNG THÁI: CHỜ KHÓA GÓI` (số cảnh, NEWS). Còn lỗi không sửa được → ghi rõ trong `ban_giao_gd1.md`.
+### SỬA STORYBOARD (02/12) — phiên chính gửi góp ý storyboard của chủ kênh (hoặc lỗi script storyboard)
+Sửa ĐÚNG các beat được chỉ (`_chung` = góp ý áp mọi cảnh): ý tưởng trong `beats.json` + file cảnh `.tsx`; KHÔNG đụng beat khác,
+KHÔNG đổi chữ chủ kênh đã sửa trong `chu.json`. Bản cắt có thể vừa đổi (script đã retime + in `!!` beat chứa lời đổi) → xem lại
+anchors của các beat đó. Cập nhật `ban_giao_gd1.md` + `beats_bang.md` → `gd1_kiem` tới `GĐ1 OK` → trả `CHỜ KHÓA GÓI` + danh sách
+beat đã sửa. KHÔNG render (phiên chính chạy `dieu_phoi.py storyboard`).
 
 ### GIAI ĐOẠN 2 — CHỈ khi phiên chính giao đường cũ (`sau_cong1 --gd2-agent`); mặc định GĐ2 là CHẶNG C (script
 `chang_c.py` + agent nhỏ `ytbg-sua-canh`) nên GĐ1 phải ghi `ban_giao_gd1.md` đủ để người khác sửa cảnh (bạn là agent MỚI — 18/11)

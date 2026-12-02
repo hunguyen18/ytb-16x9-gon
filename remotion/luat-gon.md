@@ -31,14 +31,31 @@ gốc khi khác nhau: cột "Ở ytb-16x9" trong `README.md § Ghi đè`.
 - Một hình xuyên suốt cho chủ đề chính, lặp qua nhiều đoạn để nối mạch [style_youtube § Look].
 
 ## 4. Kho khối hình [chủ kênh 16/11; `src/kho/`]
-- NGHĨ CÁCH KỂ TRƯỚC, rồi mới xem kho (`src/kho/khoi.tsx`: Paper hồ sơ, ClaudeNode, Bubble ô chat, ClaudeRow, Win, Cursor,
-  Stick người que, Tray khay, Spin, FileCard, ModelMenu, LockBadge; tiện ích `tienich.tsx` không tính).
+- NGHĨ CÁCH KỂ TRƯỚC, rồi mới xem kho — đọc `src/kho/DANH_MUC.md` (02/12: tên · việc · props · ảnh mẫu; KHÔNG đọc mã nguồn
+  khoi.tsx trừ khi cần props lạ): Paper hồ sơ, ClaudeNode, Bubble ô chat, ClaudeRow, Win, Cursor, Stick người que, Tray khay,
+  Spin, FileCard, ModelMenu, LockBadge; tiện ích `tienich.tsx` không tính.
 - Khối từ kho ≤ 50 % tổng số khối hình; ≥ 50 % TỰ SÁNG TẠO MỚI (component tên viết hoa trong `src/scenes/` hoặc file mới
   trong `src/components/`). `npm run verify` đếm và báo lỗi. Khối mới tốt → phiên chính cất vào kho sau cổng 2.
 
 ## 5. Look [style_youtube § Look, § Font, § Chuyển động; README ghi đè]
-- Nền tối gần đen do Remotion vẽ (`Stage`). Chủ đề Claude/Anthropic → bộ màu chính thức `tokens.ts` (Slate/Ivory/Clay, nhấn
-  duy nhất Clay #D97757); chủ đề khác → chỉ trắng/xám. Không hơn một màu nhấn. Không emoji; icon chỉ `lucide-react` nét ~1,4.
+- 02/12 BỘ PHONG CÁCH (chủ kênh chốt): mặc định video dùng 3 phong cách XEN KẼ — `so-tay-ho-phach` (dạy: giải thích, quy
+  trình, số liệu; ĐẦU bộ = phong cách của SCREEN / NEWS / FACE) · `mau-khoi-nhip` (nhấn: câu chốt, con số, danh sách ngắn, chuyển
+  chương; nền khối màu bằng `nen_mau`) · `dem-cam` (trình diễn: giới thiệu tính năng, tăng trưởng, kết nối). Mỗi beat ANIM ghi
+  `phong_cach` trong beats.json theo TÍNH CHẤT ý; đổi theo CỤM Ý (2–3 đoạn liền cùng phong cách), không đổi giật từng đoạn.
+  Đọc `anim/phong_cach.md` (gộp README cả bộ: nhìn, chuyển động, 2D / 3D, không). Cả 3 hợp 2D lẫn 3D `(( ))`.
+  Trong cảnh: `const f = useCurrentFrame(); const C = mau(ID, f); const T = chuPC(ID);` (`src/lib/phong_cach.ts`) — `C.clay` =
+  nhấn chính, `C.nhan2` / `C.nhan3` màu phụ, `T.mono` / `T.nghieng` font; KHÔNG gõ mã màu tay, KHÔNG tô nền toàn khung.
+- 02/12 PHONG CÁCH = TOÀN BỘ (chủ kênh): không chỉ màu + font mà HÌNH KHỐI, COMPONENT, CHUYỂN ĐỘNG, CHUYỂN CẢNH của video mẫu.
+  Cảnh của beat phong cách X DỰNG BẰNG bộ component của X: `src/phong_cach/so_tay.tsx` · `mau_khoi.tsx` · `dem_cam.tsx` (danh
+  sách + trình tự gốc ở đầu mỗi file và trong `anim/phong_cach.md`), chuyển cảnh trong đoạn `VaoRa` (`chuyen_canh.tsx`), số lăn /
+  gõ chữ / lò xo `chung.tsx`. Nền đổi GIỮA đoạn (phóng vào chấm màu, quét, cắt theo nhịp) = `nen_doi` trong beats.json (Stage vẽ
+  toàn khung). Mọi mốc component = `at(ID, "cụm lời")`. VÍ DỤ ĐỦ: `src/kho/xem_reel.tsx` (reel 15 s mỗi phong cách, ảnh / video ở
+  `E:\YTB\_he_thong\phong_cach\<tên>\reel.mp4`). Component thiếu cho ý đang kể → tự dựng MỚI theo đúng ngôn ngữ của phong cách.
+  verify `!! PC`: tên sai / ≥ 6 đoạn mà 1 phong cách / cảnh khác đầu bộ chưa gọi `mau(ID…)` / cảnh không import bộ component
+  của phong cách beat. Video 1 phong cách: `--phong-cach claude-toi`.
+- Nền do Remotion vẽ (`Stage`). Một màu nhấn chính mỗi khung. Không emoji; icon chỉ `lucide-react` nét ~1,4.
+- 02/12 CHỮ TRÊN HÌNH: mọi chữ hiện trên hình qua `chu(ID, "khoa", "mặc định")` (`src/lib/chu.ts`) — chủ kênh sửa ở storyboard /
+  `chu.json` không tốn agent; verify báo `!! CHU` khi chữ viết thẳng (project có chu.json). Chữ gõ theo lời (`span`) giữ nguyên.
 - 2D phẳng là chính; chiều sâu kín đáo (nghiêng 3–6°, trôi 2–3 %, bóng mềm, `kit.tsx Pop3D`) — người xem không để ý "3D".
 - Font: Be Vietnam Pro + serif Playfair Display (có dấu). Chữ đủ dấu tiếng Việt. NGOẠI LỆ (16/11): tên file hiển thị trong
   minh họa (chip tệp, cửa sổ thư mục) được để kiểu tên file thật, không dấu ("tai-lieu-hop.docx") — không tính lỗi.

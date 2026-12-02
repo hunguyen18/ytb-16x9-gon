@@ -8,7 +8,9 @@ bản cắt đã sạch (vòng chỉ-tiếng, `kiem_tieng.py` 0 dòng !!, `xu_ly
   enhance : enhance.py cut_16x9.mp4 → cut_16x9_enh.mp4 (1 lần, −14 LUFS)
   subs    : subs.py build (dùng lại cut_words_lv3 nếu mã cắt không đổi; dấu câu tự chép từ medium nguồn; ÁP LẠI sua_sub.json)
   o_mat   : o_mat.py → face.mp4, face_crop.json, slot.json, xem_thu_o_mat.mp4
-  phu_sub : sm_overlay.py render xem_thu_o_mat.mp4 (video KHÔNG minh họa: cut_16x9_enh.mp4 — mặt toàn khung) plan.json
+  phu_sub : (01/12) nền theo KÝ HIỆU từng đoạn (nen_xem_thu): đoạn FACE / THE = mặt toàn khung (cut_16x9_enh), đoạn
+            2D / SCREEN / 3D = ô mặt (xem_thu_o_mat) → xem_thu_tron.mp4; không minh họa = cut_16x9_enh cả cảnh
+            sm_overlay.py render <nền> plan.json
             → xem_thu_cong1.mp4 --preview
             (29/11) dieu_phoi.json "sub": "srt" (mặc định video mới) → KHÔNG in sub: xem_thu_cong1.mp4 = chép nguyên hình
             (-c copy) + sau cùng `subs.py srt` → <thư mục kết quả>/<tên>_sub.srt (phụ đề YouTube)
@@ -44,6 +46,43 @@ def chay(cmd):
                        env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     out = (r.stdout or "") + (r.stderr or "")
     return r.returncode, out, round(time.time() - t0, 1)
+
+
+def nen_xem_thu(W, st):
+    """01/12 (chủ kênh: cảnh 10 W49 — đoạn không bọc = FACE mà bản xem thử lại thu mặt vào ô bo góc): hình nền của bản xem
+    thử ĐÚNG KÝ HIỆU từng đoạn. Không minh họa → cut_16x9_enh (mặt toàn khung). Có kịch bản: gióng kịch bản vào bản cắt
+    (kich_ban.py gioi) → đoạn FACE / THE = mặt toàn khung (cut_16x9_enh), đoạn 2D / SCREEN / 3D = ô mặt (xem_thu_o_mat)
+    → ghép thành xem_thu_tron.mp4. Trả (đường dẫn, ghi chú)."""
+    enh, om = W / "cut_16x9_enh.mp4", W / "xem_thu_o_mat.mp4"
+    if st.get("khong_minh_hoa"):
+        return enh, "mặt toàn khung cả cảnh (không minh họa)"
+    if not (W / "kich_ban.json").exists():
+        return om, "ô mặt cả cảnh (không có kịch bản)"
+    rc, out, _ = chay([PY, S / "kich_ban.py", "gioi", W])
+    f = W / "doan_kich_ban.json"
+    if rc or not f.exists():
+        return om, "!! gióng kịch bản lỗi → bản xem thử để ô mặt cả cảnh: " + out.strip()[-200:]
+    dd = json.loads(f.read_text(encoding="utf-8"))
+    mat = [i for i, d in enumerate(dd) if d.get("loai") in ("FACE", "THE")]
+    if not mat:
+        return om, "ô mặt cả cảnh (mọi đoạn có minh họa)"
+    if len(mat) == len(dd):
+        return enh, "mặt toàn khung cả cảnh (mọi đoạn FACE)"
+    khoang = []                                   # đoạn i chiếm [s_i, s_{i+1}); đoạn đầu từ 0, đoạn cuối tới hết
+    for i in mat:
+        a = 0.0 if i == 0 else float(dd[i]["s"])
+        b = 1e6 if i == len(dd) - 1 else float(dd[i + 1]["s"])
+        khoang.append((a, b))
+    en = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in khoang)
+    ra = W / "xem_thu_tron.mp4"
+    rc, out, _ = chay(["ffmpeg", "-v", "error", "-y", "-i", om, "-i", enh, "-filter_complex",
+                       f"[1:v]scale=1920:1080:flags=lanczos[f];[0:v][f]overlay=0:0:enable='{en}'[v]",
+                       "-map", "[v]", "-map", "0:a", "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "23", "-c:a", "copy",
+                       "-movflags", "+faststart", ra])
+    if rc:
+        return om, "!! ghép bản xem thử theo ký hiệu lỗi → để ô mặt cả cảnh: " + out.strip()[-200:]
+    mo = " · ".join(f"{a:.1f}–{'hết' if b > 1e5 else f'{b:.1f}'}s" for a, b in khoang)
+    return ra, f"mặt toàn khung ở đoạn FACE ({mo}), ô mặt ở đoạn minh họa"
 
 
 def ffprobe(f, sel, entries):
@@ -188,13 +227,35 @@ def main():
                            "-map", "0", "-c", "copy", W / "xem_thu_cong1.mp4"]
     t_all = time.time()
     dung = False
+    from hang_doi import nang                    # 02/12: nhiều cảnh song song → bước nặng lần lượt từng cảnh
+    _khoa = nang("chặng B (bản xem thử)", O)
+    _khoa.__enter__()
+    try:
+        dung = _chay_buoc(W, O, st, tu, lenh, plan, srt, tt)
+    finally:
+        _khoa.__exit__(None, None, None)
+    loi, so = ([], {}) if dung else kiem(W, O)
+    _bao_cao(W, O, f, tt, t_all, dung, loi, so)
+
+
+def _chay_buoc(W, O, st, tu, lenh, plan, srt, tt):
+    dung = False
     for b in BUOC[BUOC.index(tu):]:
         if b == "kiem":
             break
         if b == "render":
             chay([PY, S / "ram.py", "cho"])
         print(f"chang_b: {b} …", flush=True)
+        ghi_nen = ""
+        if b == "phu_sub":                        # 01/12: nền bản xem thử theo ký hiệu từng đoạn (FACE = mặt toàn khung)
+            nen, ghi_nen = nen_xem_thu(W, st)
+            lenh[b] = (["ffmpeg", "-v", "error", "-y", "-i", nen, "-map", "0", "-c", "copy", W / "xem_thu_cong1.mp4"] if srt
+                       else [PY, S / "sm_overlay.py", "render", nen, plan, "-o", W / "xem_thu_cong1.mp4", "--preview"])
+            print(f"  bản xem thử: {ghi_nen}", flush=True)
         rc, out, g = chay(lenh[b])
+        if ghi_nen:
+            out = (("!! " if ghi_nen.startswith("!!") else "?  ") + "bản xem thử: " + ghi_nen.lstrip("! ") + "\n") + out \
+                if ghi_nen.startswith("!!") or "FACE (" in ghi_nen else out
         dong = [x.strip()[:240] for x in out.splitlines() if x.lstrip().startswith(("!!", "? ", "?  "))]
         if b == "subs" and re.search(r"bù dấu câu[^\n]*→ đủ", out):     # đã tự bù đủ → dòng báo mất dấu câu không còn đúng
             dong = [x for x in dong if "MẤT DẤU CÂU" not in x]
@@ -211,7 +272,10 @@ def main():
             tt["buoc"]["srt"]["loi"] = out[-1500:]
             print("!! srt lỗi: " + out.strip()[-300:])
             dung = True
-    loi, so = ([], {}) if dung else kiem(W, O)
+    return dung
+
+
+def _bao_cao(W, O, f, tt, t_all, dung, loi, so):
     tt.update(luc=time.strftime("%Y-%m-%dT%H:%M:%S"), giay=round(time.time() - t_all), kiem=loi, so_do=so,
               ket_qua="LỖI BƯỚC" if dung else ("!!" if any(x.startswith("!!") for x in loi) else "OK"))
     f.write_text(json.dumps(tt, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -77,7 +77,9 @@ def tu_choi(msg):
 # lúc prep → video cũ / đang làm vẫn mang Stage không né ô mặt + kiểm đè chỉ cảnh SCREEN. Trước mỗi verify / nháp / 4K: chép
 # lại lõi từ khuôn của skill (khác thì ghi đè, in tên) → luật "ô mặt không bao giờ đè minh họa" áp cho MỌI video.
 LOI_KHUON = ("render_all.mjs", "src/verify.ts", "src/components/Stage.tsx", "src/components/Transition.tsx",
-             "src/components/NewsCard.tsx", "src/lib/khung_an_toan.ts", "src/kho_giao_dien/kiem_de.tsx")
+             "src/components/NewsCard.tsx", "src/lib/khung_an_toan.ts", "src/kho_giao_dien/kiem_de.tsx",
+             "src/lib/chu.ts", "scripts/kiem_chu.mjs",   # 02/12: chữ trên hình sửa được (bắt buộc khi project có chu.json)
+             "src/lib/phong_cach.ts")                    # 02/12: phong cách theo từng đoạn (Stage dùng)
 
 
 def dong_bo_loi(P):
@@ -88,6 +90,8 @@ def dong_bo_loi(P):
         if a.exists() and (not b.exists() or a.read_bytes() != b.read_bytes()):
             b.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(a, b); doi.append(f)
+    if not (P / "phong_cach_bo.json").exists():      # project cũ: không có bộ phong cách → Stage giữ tokens.ts như cũ
+        (P / "phong_cach_bo.json").write_text("{}", encoding="utf-8"); doi.append("phong_cach_bo.json ({})")
     if doi:
         print("đồng bộ LÕI KHUÔN (26/11, ô mặt không đè minh họa): " + ", ".join(doi))
     return doi

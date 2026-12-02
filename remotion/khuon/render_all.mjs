@@ -42,7 +42,10 @@ const T_ALL = Date.now();
   console.log(`thư mục tạm: ${T}`);
 }
 // Luồng 16/11: agent minh họa làm SONG SONG cổng 1 nhưng KHÔNG được render (kể cả nháp) trước khi gói khóa.
-if (!fs.existsSync(path.join("_cut", "da_khoa.txt"))) {
+// 02/12 NGOẠI LỆ: `--nhap --storyboard` (scripts/storyboard.py, chủ kênh duyệt storyboard CÙNG bản cắt) được chạy trên gói
+// CHƯA khóa — chỉ là ảnh xem trước 1080p, không vào thành phẩm; không kiểm đè (kiểm đè chạy lại ở nháp sau khóa).
+const SB = process.argv.includes("--storyboard") && process.argv.includes("--nhap");
+if (!SB && !fs.existsSync(path.join("_cut", "da_khoa.txt"))) {
   console.error("!! DỪNG: gói bàn giao chưa khóa (thiếu _cut/da_khoa.txt) — chờ phiên chính khóa gói, chạy anim.py khoa <W> rồi mới render");
   process.exit(2);
 }
@@ -203,8 +206,25 @@ if (NHAP) {
     map.push(`${path.resolve(jpg)}  hàng: ${rs.map((r) => r.id).join(" · ")}`);
   }
   fs.writeFileSync(path.join("qa", "nhap_luoi.txt"), map.join(NL) + NL);
+  // 02/12: ẢNH RIÊNG từng cảnh (qa/canh/<id>_<1..3>.jpg, 640 px) — storyboard.py nhúng vào trang duyệt của chủ kênh.
+  // Lượt chỉ vài cảnh (--canh) chỉ thay ảnh của các cảnh đó.
+  const CD = path.join("qa", "canh");
+  fs.mkdirSync(CD, { recursive: true });
+  for (const r of rows) {
+    r.frames.forEach((n, k) => {
+      try {
+        execFileSync("ffmpeg", ["-v", "error", "-y", "-i", out, "-vf", `select='eq(n\\,${n})',scale=640:-1`, "-fps_mode", "passthrough",
+          "-frames:v", "1", path.join(CD, `${r.id}_${k + 1}.jpg`)]);
+      } catch (e) { console.log(`  ? ${r.id}: không tách được ảnh ${k + 1}`); }
+    });
+  }
   console.log(`nháp ${rows.length} cảnh, ${parts.length} mẩu, ${(cur / 30).toFixed(1)}s video · render ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   console.log(map.join(NL));
+  if (SB) {
+    console.log(`storyboard: ảnh từng cảnh → ${path.resolve(CD)} (không kiểm đè ở lượt này)`);
+    console.log(`tổng thời gian: ${((Date.now() - T_ALL) / 1000).toFixed(0)}s`);
+    process.exit(miss ? 1 : 0);
+  }
   console.log("→ xem từng lưới (mỗi hàng 1 cảnh: đầu · đủ bố cục · cuối) → sửa lỗi CHUNG → ghi số cảnh có lỗi vào log_buoc → render 4K 1 lần");
   await waitRam("kiểm đè");
   const de = await kiemDe();                    // 19/11: chữ giao diện bị đè / dưới sub / ô mặt → !! (mã 1, lưới vẫn có)

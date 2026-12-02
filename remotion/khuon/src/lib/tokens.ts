@@ -3,33 +3,41 @@ import slot from "../data/slot.json";
 
 // Be Vietnam Pro + Playfair Display: đủ dấu tiếng Việt. 17/11 (chủ kênh cho tải): FONT CỤC BỘ trong assets/fonts (bản TTF
 // chính thức google/fonts, OFL) → `npm run sync` chép vào public/fonts. v3: render 4K lỗi mạng khi tải fonts.gstatic.
-const FACES: [string, string, string][] = [
+// 02/12 (chủ kênh cho tải, đã kiểm đủ dấu): Be Vietnam Pro 800 / 900 (chữ rất đậm), Playfair Display NGHIÊNG thật (không nghiêng
+// giả), JetBrains Mono 100–800 (nhãn kiểu máy đánh chữ) — cho bộ phong cách so-tay-ho-phach / mau-khoi-nhip / dem-cam.
+const FACES: [string, string, string, string?][] = [
   ["Be Vietnam Pro", "BeVietnamPro-Regular.ttf", "400"], ["Be Vietnam Pro", "BeVietnamPro-Medium.ttf", "500"],
   ["Be Vietnam Pro", "BeVietnamPro-SemiBold.ttf", "600"], ["Be Vietnam Pro", "BeVietnamPro-Bold.ttf", "700"],
-  ["Playfair Display", "PlayfairDisplay.ttf", "400 900"],
+  ["Be Vietnam Pro", "BeVietnamPro-ExtraBold.ttf", "800"], ["Be Vietnam Pro", "BeVietnamPro-Black.ttf", "900"],
+  ["Playfair Display", "PlayfairDisplay.ttf", "400 900"], ["Playfair Display", "PlayfairDisplay-Italic.ttf", "400 900", "italic"],
+  ["JetBrains Mono", "JetBrainsMono.ttf", "100 800"],
 ];
 if (typeof document !== "undefined" && typeof FontFace !== "undefined") {
   // 19/11 (lần E): lượt render > 118 s (nháp cả 18 cảnh, kiểm đè) chết vì handle này hết giờ ở một trang KHÔNG dựng khung
   // (lượt ≤ 118 s và 4K từng cảnh không sao). Chờ tới 9,5 phút: trang có dựng khung vẫn CHỜ font thật (không chữ thay thế).
   const h = delayRender("font cục bộ", { timeoutInMilliseconds: 570000 });
-  Promise.all(FACES.map(([fam, file, weight]) =>
-    new FontFace(fam, `url(${staticFile(`fonts/${file}`)}) format("truetype")`, { weight }).load().then((ff) => document.fonts.add(ff))))
+  Promise.all(FACES.map(([fam, file, weight, style]) =>
+    new FontFace(fam, `url(${staticFile(`fonts/${file}`)}) format("truetype")`, { weight, style: style ?? "normal" }).load()
+      .then((ff) => document.fonts.add(ff))))
     .then(() => continueRender(h))
     .catch((e) => { console.error("!! không nạp được font cục bộ (chạy npm run sync?)", e); continueRender(h); });
 }
-export const F = { sans: "'Be Vietnam Pro', sans-serif", serif: "'Playfair Display', serif" };
+export const F = { sans: "'Be Vietnam Pro', sans-serif", serif: "'Playfair Display', serif", mono: "'JetBrains Mono', Consolas, monospace" };
 
-// Màu thương hiệu CHÍNH THỨC (nguồn: NOTES.md) — Slate / Ivory / Mid Gray / Clay.
-// Màu nhấn duy nhất của video = Clay #D97757 (màu logo Claude), vì user yêu cầu nhấn mạnh logo đúng màu chuẩn.
+// 02/12 — PHONG CÁCH: màu lấy từ phong_cach.json (gốc thư mục anim; anim.py prep chép từ remotion/phong_cach/<tên>/ theo
+// `bat_dau --phong-cach`). Mặc định claude-toi = bộ màu CHÍNH THỨC Slate / Ivory / Mid Gray / Clay (nhấn duy nhất Clay #D97757).
+// Cảnh LUÔN dùng C.* (không gõ mã màu tay) để đổi phong cách là đổi cả video. `clay` = MÀU NHẤN của phong cách (giữ tên cũ).
+import PC from "../../phong_cach.json";
+const M: Record<string, string | undefined> = (PC as { mau?: Record<string, string> }).mau ?? {};
 export const C = {
-  bg: "#141413",          // Slate (nền tối, chữ logo bản Slate)
-  bgLift: "#1C1C1A",
-  line: "rgba(250,249,245,0.10)",
-  lineLive: "rgba(250,249,245,0.42)",
-  text: "#FAF9F5",        // Ivory
-  textDim: "#B0AEA5",     // Mid Gray
-  textFaint: "#6B6A64",
-  clay: "#D97757",        // Clay (spark Claude)
+  bg: M.nen ?? "#141413",              // Slate (nền tối, chữ logo bản Slate)
+  bgLift: M.nen_noi ?? "#1C1C1A",
+  line: M.vien ?? "rgba(250,249,245,0.10)",
+  lineLive: M.vien_sang ?? "rgba(250,249,245,0.42)",
+  text: M.chu ?? "#FAF9F5",            // Ivory
+  textDim: M.chu_phu ?? "#B0AEA5",     // Mid Gray
+  textFaint: M.chu_mo ?? "#6B6A64",
+  clay: M.nhan ?? "#D97757",           // Clay (spark Claude) = màu nhấn
 };
 
 export const FPS = 30;

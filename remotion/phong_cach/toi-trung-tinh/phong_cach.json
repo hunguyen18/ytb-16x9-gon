@@ -1,0 +1,17 @@
+{
+ "ten": "toi-trung-tinh",
+ "mo_ta": "Nền tối, chỉ trắng / xám, nhấn bằng trắng sáng — không mang màu thương hiệu nào.",
+ "khi_nao": "Chủ đề KHÔNG về Claude / Anthropic (luật cũ: chủ đề khác → chỉ trắng/xám).",
+ "mau": {
+  "nen": "#121212",
+  "nen_noi": "#1B1B1B",
+  "vien": "rgba(255,255,255,0.10)",
+  "vien_sang": "rgba(255,255,255,0.45)",
+  "chu": "#F5F5F5",
+  "chu_phu": "#A8A8A8",
+  "chu_mo": "#666666",
+  "nhan": "#FFFFFF"
+ },
+ "font": {"chu": "Be Vietnam Pro", "tieu_de_serif": "Playfair Display"},
+ "nguon": "luat-gon.md §5 (chủ đề khác → chỉ trắng/xám)"
+}
