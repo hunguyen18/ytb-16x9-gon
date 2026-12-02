@@ -80,6 +80,9 @@ def cu_phap():
         if rc:
             xau.append(f"{f.name}: {out.strip()[:120]}")
     ghi("cú pháp .py + .mjs", not xau, " | ".join(xau[:5]))
+    # tùy chọn ffmpeg đã bị bỏ ở bản mới trên máy (ffmpeg 7+: dùng "-/filter_complex <file>") — 02/12 nhan_capcut hỏng vì nó
+    cu = [f"{f.name}" for f in S.glob("*.py") if f.name != "bai_thu.py" and "-filter_complex_script" in f.read_text(encoding="utf-8")]
+    ghi("không dùng tùy chọn ffmpeg đã bỏ (-filter_complex_script)", not cu, ", ".join(cu))
 
 
 # ───────────── sach ─────────────
@@ -115,6 +118,10 @@ def agent():
         fm = dict(re.findall(r"^(\w+):\s*(.+)$", m.group(1), re.M)) if m else {}
         if fm.get("name") != f.stem or "tools" not in fm or "description" not in fm:
             xau.append(f"{f.name}: frontmatter thiếu / sai name")
+        # 02/12: giá trị YAML không ngoặc mà có ": " → frontmatter hỏng → Claude Code KHÔNG nạp agent (ytbg-minh-hoa biến mất)
+        for k, v in fm.items():
+            if ": " in v and not (v.startswith('"') or v.startswith("'")):
+                xau.append(f"{f.name}: '{k}' có \": \" mà không đặt trong ngoặc kép — YAML hỏng, agent không được nạp")
         co[f.stem] = fm
     sk, dp = (SK / "SKILL.md").read_text(encoding="utf-8"), (S / "dieu_phoi.py").read_text(encoding="utf-8")
     goi = set(re.findall(r"\b(ytbg-[a-z]+(?:-[a-z]+)*)\b", sk + dp))

@@ -1,6 +1,6 @@
 ---
 name: ytbg-minh-hoa
-description: Agent MINH HỌA video YouTube ngang 16:9 theo skill ytb-16x9-gon — GIAI ĐOẠN 1 (thường SỚM, ngay sau khi cắt xong, trước khi chủ kênh duyệt): đọc luật gọn + bộ phong cách, chia đoạn theo kịch bản ký hiệu, viết beats.json theo tư duy người xem, code cảnh 2D/3D + NEWS + màn hình Claude bằng Remotion bằng BỘ COMPONENT của phong cách từng đoạn, chữ trên hình qua chu(), verify, chụp NEWS; KHÔNG render (storyboard / chặng C do script); trả "CHỜ KHÓA GÓI". Nhận góp ý STORYBOARD của chủ kênh thì sửa đúng beat. KHÔNG được đổi gói bàn giao. Chỉ được gọi bởi phiên chính theo luồng trong SKILL.md của ytb-16x9-gon.
+description: Agent MINH HỌA video YouTube ngang 16:9 theo skill ytb-16x9-gon — GIAI ĐOẠN 1 (thường SỚM, ngay sau khi cắt xong, trước khi chủ kênh duyệt) — đọc luật gọn + bộ phong cách, chia đoạn theo kịch bản ký hiệu, viết beats.json theo tư duy người xem, code cảnh 2D/3D + NEWS + màn hình Claude bằng Remotion bằng BỘ COMPONENT của phong cách từng đoạn, chữ trên hình qua chu(), verify, chụp NEWS; KHÔNG render (storyboard / chặng C do script); trả "CHỜ KHÓA GÓI". Nhận góp ý STORYBOARD của chủ kênh thì sửa đúng beat. KHÔNG được đổi gói bàn giao. Chỉ được gọi bởi phiên chính theo luồng trong SKILL.md của ytb-16x9-gon.
 tools: Read, Bash, Write, Edit, Glob, Grep
 maxTurns: 60
 ---

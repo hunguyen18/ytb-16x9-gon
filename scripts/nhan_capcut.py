@@ -96,6 +96,18 @@ def main():
             runs.append({"k": p[1], "off": p[2], "a": i0, "b": i0 + WIN})
     if not runs:
         sys.exit("!! không khớp được khúc nào với các bản xem thử")
+    # 2b) (02/12, chạy thử cảnh 02) khúc chỉ 1–2 cửa sổ (< 2,5 s) nằm GIỮA 2 khúc dài = khớp nhầm (tiếng giống ở cảnh khác) → bỏ,
+    #     rồi gộp lại 2 khúc kề nhau cùng tham chiếu + cùng độ dời. Khúc ngắn ở ĐẦU / CUỐI vẫn giữ (có thể là chèn thật).
+    NGAN = WIN + 2 * BUOC
+    if len(runs) > 2:
+        runs = [r for i, r in enumerate(runs) if not (0 < i < len(runs) - 1 and r["b"] - r["a"] < NGAN)]
+    gop = []
+    for r in runs:
+        if gop and gop[-1]["k"] == r["k"] and abs(gop[-1]["off"] - r["off"]) <= 3:
+            gop[-1]["b"] = max(gop[-1]["b"], r["b"])
+        else:
+            gop.append(dict(r))
+    runs = gop
     # 3) mép giữa 2 khúc: chọn khung chuyển có sai lệch tích lũy nhỏ nhất (chính xác ~10 ms)
     runs[0]["a"], runs[-1]["b"] = 0, n
     for r0, r1 in zip(runs, runs[1:]):
@@ -113,6 +125,7 @@ def main():
             v = (acc0[t - lo - 1] if t > lo else 0) + acc1[t - lo]
             if best is None or v < best:
                 best, bt = v, t
+        bt = min(max(bt, r0["a"] + 1), r1["b"] - 1)   # giữ thứ tự: không khúc nào dài âm
         r0["b"], r1["a"] = bt, bt
     # 4) quy khúc (giây bản xem thử của cảnh k) → giây NGUỒN qua segments.json
     edl, bang = [], []
@@ -176,7 +189,7 @@ def dung(W, edl):
                             ("color_space", "-colorspace")) if v0.get(kk) for x in (o, v0[kk])]
     ins = [x for s in srcs for x in ("-i", s)]
     out = W / "cut_16x9.mp4"
-    base = ["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex_script", str(W / "capcut_fc.txt"), "-map", "[v]", "-map", "[a]"]
+    base = ["ffmpeg", "-v", "error", "-y", *ins, "-/filter_complex", str(W / "capcut_fc.txt"), "-map", "[v]", "-map", "[a]"]
     r = subprocess.run(base + ["-c:v", "hevc_nvenc", "-preset", "p6", "-rc", "vbr", "-cq", "16", "-b:v", "0", "-tag:v", "hvc1",
                                *tags, "-c:a", "pcm_s16le", str(out)], capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
