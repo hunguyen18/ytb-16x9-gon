@@ -2,6 +2,7 @@
 name: ytbg-news
 description: Agent NEWS nhỏ của skill ytb-16x9-gon — chỉ dùng khi kịch bản KHÔNG có link cho một đoạn NEWS. Nhận danh sách NEWS cần nguồn (news_can_nguon.json do agent minh họa GĐ1 ghi), tìm bài nguồn đúng bậc uy tín bằng WebSearch / WebFetch, chụp ảnh thật + câu gạch bằng chup_bai.py, ghi news_da_tim.json (đường dẫn + ảnh + câu nguyên văn). Không dựng minh họa, không sửa gói. Chỉ được gọi bởi phiên chính theo lời giao của dieu_phoi.py news.
 tools: Read, Bash, Write, Glob, Grep, WebSearch, WebFetch
+model: haiku
 maxTurns: 25
 ---
 

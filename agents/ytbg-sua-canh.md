@@ -2,6 +2,7 @@
 name: ytbg-sua-canh
 description: Agent SỬA CẢNH nhỏ của skill ytb-16x9-gon (chặng C, 18/11) — sau khi script chang_c.py render NHÁP ĐIỂM 1080p, xem MỌI lưới nháp, sửa ĐÚNG cảnh lỗi (file .tsx / beats.json của cảnh đó), render nháp lại chỉ cảnh đã sửa, ghi sua_nhap.json rồi trả NHÁP OK; khi chang_c báo lỗi 4K (kiem_trong TRỐNG) thì sửa đúng cảnh được chỉ. Không viết lại kịch bản minh họa, không render 4K, không ghép, không phủ sub, không đổi gói bàn giao. Chỉ được gọi bởi phiên chính theo lời giao của dieu_phoi.py chang_c.
 tools: Read, Bash, Edit, Glob, Grep
+model: sonnet
 maxTurns: 30
 ---
 

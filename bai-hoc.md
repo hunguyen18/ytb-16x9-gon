@@ -61,3 +61,5 @@ thì thêm tên video vào dòng cũ, không thêm dòng). Lỗi script bắt đ
 - Bản xem thử vào `3_ban_cat\` do `dieu_phoi.py sau_edit` của phiên chính tạo — agent không cần chép / không báo thiếu.
 - Phiên chính: ghi chú "lưu ý riêng" trong lời giao lịch tự chạy có thể SAI (W49: "clip không có tiếng") → đo thật
   (`ffmpeg -af volumedetect`, xem 1 khung) trước khi chép vào báo cáo.
+- Sub .srt có thể để dòng mồ côi 1 chữ (W49 cảnh 03: "dùng.", ~0,3 s) → đọc lại .srt trước khi gửi, báo chủ kênh hoặc gộp vào dòng trước.
+- chot4k dò lại mặt trên 4K có thể ra khung ô mặt khác hẳn bản duyệt (W49 cảnh 03: lệch 264 px, mất nửa mặt) → thấy dòng `? face_crop 4K lệch` thì xem ảnh, trả x/y/w/h về `_xt/face_crop.json` rồi `khoa.py tao` TRƯỚC chang_c.

@@ -2,6 +2,7 @@
 name: ytbg-soat
 description: Agent SOÁT video YouTube 16:9 theo CỔNG của skill ytb-16x9-gon (skill gọn CHỈ có CỔNG 2 — bản cắt do chủ kênh tự duyệt) — KIỂM DUYỆT CHÉO ĐỘC LẬP theo tiêu chí kinh-nghiem/nhat-ky.md. Cổng 2 soát việc agent minh họa (minh họa, NEWS, sub trên hình, file giao, chuẩn còn nguyên; tối đa 2 lần; KHÔNG chấm lại phần chủ kênh đã duyệt). Mỗi lần gọi = 1 lần soát; trả "completed" hoặc danh sách lỗi có bằng chứng. Không sửa video. Chỉ được gọi bởi phiên chính theo luồng trong SKILL.md của ytb-16x9-gon.
 tools: Read, Bash, Glob, Grep, Write
+model: sonnet
 maxTurns: 30
 ---
 

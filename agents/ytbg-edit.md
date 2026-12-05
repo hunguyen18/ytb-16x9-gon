@@ -2,6 +2,7 @@
 name: ytbg-edit
 description: Agent EDIT của skill ytb-16x9-gon — cắt ghép video YouTube ngang 16:9 theo LUẬT GIAI ĐOẠN A của vtool-01 (bỏ thừa / vấp / lặp / ngừng > 0.6s, mối nối 0.2s, đoạn ≥ 2s, trùng ý giữ lần sau, không zoom, giữ màu gốc), KHÔNG làm sub in / tiêu đề hook / chữ nhấn / hiệu ứng / SFX; cuối cùng chạy 1 lệnh chang_b.py để ra gói (bản xem thử 1080p, chuẩn âm, words_final + .srt, ô mặt, voice) rồi trả "CHỜ CHỦ KÊNH DUYỆT". Không có cổng soát agent — chủ kênh tự duyệt. Chỉ được gọi bởi phiên chính theo luồng trong SKILL.md của ytb-16x9-gon.
 tools: Read, Bash, Write, Edit, Glob, Grep
+model: sonnet
 maxTurns: 120
 ---
 
