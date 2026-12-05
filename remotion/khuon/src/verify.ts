@@ -84,7 +84,7 @@ for (const b of BEATS.filter((x) => x.kind === "news" && !x.vung)) {
   const read = (f: string) => fs.readFileSync(f, "utf8");
   const walk = (d: string): string[] => !fs.existsSync(d) ? [] : fs.readdirSync(d, { withFileTypes: true })
     .flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []);
-  const KHUON = new Set(["NewsCard.tsx", "Stage.tsx", "Transition.tsx", "brand.tsx", "depth.tsx", "kit.tsx"]);
+  const KHUON = new Set(["NewsCard.tsx", "Stage.tsx", "Transition.tsx", "brand.tsx", "depth.tsx", "kit.tsx", "three.tsx"]);
   const kho = new Set([...read("src/kho/khoi.tsx").matchAll(/export const ([A-Z]\w*)/g)].map((m) => m[1]));
   const scenesReg = new Set([...read("src/Root.tsx").matchAll(/component:\s*([A-Z]\w*)/g)].map((m) => m[1]));
   const files = [...walk("src/scenes"), ...walk("src/components").filter((f) => !KHUON.has(path.basename(f)))];

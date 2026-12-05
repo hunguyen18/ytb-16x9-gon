@@ -4,7 +4,7 @@
 
 Project mẫu đã chạy trọn quy trình: `021126_video-test-3-v4/` (mới nhất, hình tối giản user chốt 03/11 — `src/components/minimal.tsx`, `chat.tsx`; các bản cũ hơn dùng khối 3D trừu tượng, không lấy hình) — dự án mới copy `src/lib`, `src/components`, `scripts/sync-data.mjs`, `package.json`, `slot.json` từ đó rồi sửa (không import xuyên project).
 
-0. **Cắt lỗi nói** theo `cut.md` → `_cut/face_cut.mp4` (đã cắt sạch, −14 LUFS) + `_cut/words_final.json` (mốc từng chữ đã sửa chính tả — chỉ dùng nội bộ để chia đoạn và neo animation, không xuất phụ đề).
+0. **Cắt lỗi nói** theo quy trình cắt của skill (`references/quy-trinh.md`) → `_cut/face_cut.mp4` (đã cắt sạch, −14 LUFS) + `_cut/words_final.json` (mốc từng chữ đã sửa chính tả — chỉ dùng nội bộ để chia đoạn và neo animation, không xuất phụ đề).
 1. **Phiên âm + mốc.** Dùng lại `_cut/words_final.json` — không nhận giọng lần nữa. Tên riêng còn nghi ngờ thì hỏi user cùng lúc trình beat sheet.
 2. **Beat sheet.** Cắt thành đoạn, gắn nhãn ANIM / FACE / SCREEN theo `beat_sheet.md`. Trình bảng cho user duyệt **trước khi code**.
    - 2b. **Chốt mốc frame**: `python tools/cut/frames.py <project>` → `face.mp4` (= bản cắt, **giữ nguyên tốc độ giọng** — không giảm tốc, user chốt 02/11; mã hóa lại khung khóa mỗi 1s, không B-frame để Remotion tua nhanh, không lỗi "No frame found"), `_cut/words_face.json`, và `f0`/`f1` (frame nguyên) trong `beats.json`. Từ đây mọi bước dùng `face.mp4` và f0/f1.
